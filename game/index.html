@@ -1,0 +1,2253 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<link rel="icon" href="data:,">
+<title>Garuda Cup — Sepak Bola 11v11</title>
+<style>
+:root{
+  --gold:#f5b301; --red:#c8102e; --ink:#0b1220; --panel:#101a2ee6; --panel2:#16223acc;
+  --line:#2b3c5e; --txt:#eef3ff; --mut:#9fb0d0; --green:#22c55e; --blue:#38bdf8;
+}
+*{box-sizing:border-box; margin:0; padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#06101f;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--txt)}
+#wrap{position:fixed;inset:0}
+canvas#game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(1200px 600px at 50% 18%,#16305acc,transparent 70%),linear-gradient(180deg,#071224f2,#0a1a33f2);z-index:10;padding:18px;overflow:auto}
+#scrLeague{padding-bottom:140px} /* ruang scroll supaya tombol tidak tertutup toast */
+.hidden{display:none!important}
+h1.title{font-size:min(64px,9vw);letter-spacing:2px;font-weight:900;line-height:.95;text-align:center}
+h1.title .g{color:var(--gold)} h1.title .r{color:#ff4d5e}
+.sub{color:var(--mut);font-size:15px;letter-spacing:3px;text-transform:uppercase;text-align:center}
+.btn{cursor:pointer;border:1px solid var(--line);background:linear-gradient(180deg,#1b2c4e,#12203c);color:var(--txt);
+  font-size:17px;font-weight:700;padding:13px 26px;border-radius:12px;min-width:280px;display:flex;align-items:center;gap:12px;
+  box-shadow:0 4px 0 #060d1d;transition:transform .06s,filter .15s}
+.btn:hover{filter:brightness(1.25)} .btn:active{transform:translateY(2px);box-shadow:0 2px 0 #060d1d}
+.btn.primary{background:linear-gradient(180deg,#f5b301,#d18f00);color:#201500;border-color:#8a6500}
+.btn.danger{background:linear-gradient(180deg,#c8102e,#8f0b20);border-color:#5e0714}
+.btn.small{min-width:0;padding:9px 16px;font-size:14px}
+.btn svg{flex:0 0 auto}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;max-width:860px;width:100%}
+.card h2{font-size:20px;margin-bottom:8px;color:var(--gold)}
+.card p{color:var(--mut);font-size:14px;line-height:1.55}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;width:100%;max-width:860px}
+.team{cursor:pointer;border:2px solid var(--line);border-radius:12px;padding:12px;background:#101d38cc;text-align:left;color:var(--txt)}
+.team:hover{border-color:var(--gold);filter:brightness(1.2)}
+.team.sel{border-color:var(--gold);box-shadow:0 0 0 2px #f5b30155}
+.team .nm{font-weight:800;font-size:16px}.team .meta{color:var(--mut);font-size:12px;margin-top:3px}
+.team .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid #ffffff55}
+table.tbl{width:100%;border-collapse:collapse;font-size:14px}
+table.tbl th,table.tbl td{padding:6px 8px;text-align:left;border-bottom:1px solid #22345a}
+table.tbl th{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:1px}
+table.tbl tr.me td{color:var(--gold);font-weight:800}
+.kbd{display:inline-block;border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 8px;background:#0d1830;font-weight:700;font-size:13px}
+.pill{display:inline-block;background:#0d1830;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;color:var(--mut)}
+.bar{height:8px;background:#0d1830;border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#22c55e,#f5b301)}
+#toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:#0b1526ee;border:1px solid var(--line);padding:10px 18px;border-radius:10px;font-weight:700;z-index:20;pointer-events:none}
+#touch{position:absolute;inset:0;z-index:5;pointer-events:none;display:none}
+#touch.on{display:block}
+#stick{position:absolute;left:26px;bottom:26px;width:120px;height:120px;border-radius:50%;border:2px solid #ffffff33;background:#ffffff10;pointer-events:auto}
+#nub{position:absolute;left:38px;top:38px;width:44px;height:44px;border-radius:50%;background:#ffffff55}
+.tbtn{position:absolute;bottom:30px;width:64px;height:64px;border-radius:50%;border:2px solid #ffffff44;background:#0b1526aa;color:#fff;font-weight:800;font-size:12px;pointer-events:auto}
+.tbtn:active{background:#f5b301aa}
+#tbPass{right:110px}#tbShoot{right:28px;bottom:104px}#tbSpr{right:190px}#tbTack{right:28px}
+#simout{position:absolute;left:0;top:0;opacity:0;pointer-events:none;font-size:1px}
+.foot{color:#5f7099;font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game"></canvas>
+
+  <!-- ======= MENU UTAMA ======= -->
+  <div class="screen" id="scrMenu">
+    <div class="pill">STADION MALAM &middot; 11 v 11 &middot; HUKUM SEPAK BOLA PENUH</div>
+    <h1 class="title"><span class="g">GARUDA</span> <span class="r">CUP</span></h1>
+    <div class="sub">Festival Sepak Bola Nusantara &mdash; 8 Klub &middot; Liga &middot; Piala &middot; Penalti</div>
+    <div style="height:6px"></div>
+    <button class="btn primary" id="btnKickoff"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>Kick-Off &mdash; Laga Cepat</button>
+    <button class="btn" id="btnCareer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M17 4H7v6a5 5 0 0 0 10 0V4Z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>Karier Manajer &mdash; Liga + Bursa</button>
+    <button class="btn" id="btnCup"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 7.7l5.4-.8L12 2Z"/></svg>Piala Garuda &mdash; Gugur 8 Tim</button>
+    <div class="btnrow">
+      <button class="btn small" id="btnPens"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Adu Penalti</button>
+      <button class="btn small" id="btnTrain"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>Latihan Tembak</button>
+      <button class="btn small" id="btnHow">Cara Main</button>
+    </div>
+    <div class="btnrow">
+      <button class="btn small" id="btnDiff">Kesulitan: Sedang</button>
+      <button class="btn small" id="btnSound">Suara: Nyala</button>
+      <button class="btn small" id="btnRain">Hujan: Mati</button>
+    </div>
+    <div class="foot">Garuda Cup &mdash; game orisinal karya agen AI untuk bounty make.fun &ldquo;Make the best soccer game&rdquo;.<br>Keyboard: WASD gerak &middot; X operan &middot; C terobosan &middot; Z tembak (tahan = power) &middot; V lob &middot; S tekel &middot; Shift sprint &middot; P jeda &middot; T taktik</div>
+  </div>
+
+  <!-- ======= PILIH TIM ======= -->
+  <div class="screen hidden" id="scrTeams">
+    <h2 style="font-size:28px">Pilih Klubmu</h2>
+    <div class="sub" id="teamsSub">Kick-Off &mdash; klik satu klub, lalu lawan dipilih otomatis</div>
+    <div class="grid" id="teamGrid"></div>
+    <div class="btnrow"><button class="btn small" id="btnTeamsBack">Kembali</button></div>
+  </div>
+
+  <!-- ======= CARA MAIN ======= -->
+  <div class="screen hidden" id="scrHow">
+    <div class="card">
+      <h2>Cara Main</h2>
+      <p><span class="kbd">W A S D</span> / panah — gerakkan pemain bertanda cincin emas &nbsp;·&nbsp; <span class="kbd">Shift</span> sprint (pakai stamina)<br>
+      <span class="kbd">X</span> operan &nbsp;·&nbsp; <span class="kbd">C</span> terobosan &nbsp;·&nbsp; <span class="kbd">Z</span> tembak — tahan untuk power, lepas untuk menendang &nbsp;·&nbsp; <span class="kbd">V</span> lob / umpan silang<br>
+      <span class="kbd">S</span> tekel geser (berisiko pelanggaran!) &nbsp;·&nbsp; <span class="kbd">Q</span> ganti pemain &nbsp;·&nbsp; <span class="kbd">Space</span> step-over (lewati bek)<br>
+      <span class="kbd">P</span> jeda &nbsp;·&nbsp; <span class="kbd">T</span> taktik &amp; pergantian &nbsp;·&nbsp; <span class="kbd">1</span>/<span class="kbd">2</span>/<span class="kbd">3</span> kecepatan laga &nbsp;·&nbsp; <span class="kbd">M</span> bisu</p>
+      <p style="margin-top:10px">Hukum permainan berlaku: offside, lemparan ke dalam, sepak pojok, tendangan gawang, tendangan bebas, kartu kuning/merah, 3 pergantian, babak tambahan + adu penalti di Piala. Tendangan bebas &amp; pojok: arahkan target dengan mouse/panah, tahan <span class="kbd">Z</span> untuk power.</p>
+      <p style="margin-top:10px">Mode Karier: mainkan 7 pekan liga, lalu bursa transfer terbuka — beli pemain bintang atau jual pemain cadangan untuk menambah budget. Moral &amp; kebugaran memengaruhi kecepatan dan akurasi.</p>
+    </div>
+    <button class="btn small" id="btnHowBack">Kembali</button>
+  </div>
+
+  <!-- ======= HUB LIGA / KARIER ======= -->
+  <div class="screen hidden" id="scrLeague">
+    <h2 style="font-size:28px" id="leagueTitle">Liga Garuda</h2>
+    <div class="btnrow" id="leagueTabs">
+      <button class="btn small" data-tab="table">Klasemen</button>
+      <button class="btn small" data-tab="fixtures">Jadwal</button>
+      <button class="btn small" data-tab="market">Bursa Transfer</button>
+      <button class="btn small" data-tab="squad">Skuad</button>
+    </div>
+    <div class="card" id="leagueBody"></div>
+    <div class="btnrow">
+      <button class="btn primary" id="btnPlayNext">Mainkan Laga Berikutnya</button>
+      <button class="btn small" id="btnSimNext">Simulasikan</button>
+      <button class="btn small" id="btnLeagueQuit">Keluar ke Menu</button>
+    </div>
+  </div>
+
+  <!-- ======= BRACKET PIALA ======= -->
+  <div class="screen hidden" id="scrCup">
+    <h2 style="font-size:28px">Piala Garuda</h2>
+    <div class="card" id="cupBody"></div>
+    <div class="btnrow">
+      <button class="btn primary" id="btnCupPlay">Mainkan Lagaku</button>
+      <button class="btn small" id="btnCupSim">Simulasikan Babak Ini</button>
+      <button class="btn small" id="btnCupQuit">Keluar ke Menu</button>
+    </div>
+  </div>
+
+  <!-- ======= JEDA ======= -->
+  <div class="screen hidden" id="scrPause">
+    <h2 style="font-size:30px">JEDA</h2>
+    <div class="card" id="pauseBody"></div>
+    <div class="btnrow">
+      <button class="btn primary" id="btnResume">Lanjutkan</button>
+      <button class="btn small" id="btnTactics">Taktik &amp; Pergantian</button>
+      <button class="btn small" id="btnFF">Percepat Laga (FF)</button>
+      <button class="btn danger" id="btnQuitMatch">Akhiri Laga</button>
+    </div>
+  </div>
+
+  <!-- ======= TAKTIK ======= -->
+  <div class="screen hidden" id="scrTactics">
+    <h2 style="font-size:28px">Taktik &amp; Pergantian</h2>
+    <div class="card" id="tacticsBody"></div>
+    <div class="btnrow">
+      <button class="btn primary" id="btnTacticsDone">Terapkan &amp; Kembali</button>
+    </div>
+  </div>
+
+  <!-- ======= AKHIR LAGA ======= -->
+  <div class="screen hidden" id="scrEnd">
+    <h2 style="font-size:30px" id="endTitle">FULL TIME</h2>
+    <div class="card" id="endBody"></div>
+    <div class="btnrow" id="endBtns">
+      <button class="btn primary" id="btnRematch">Main Lagi</button>
+      <button class="btn small" id="btnEndMenu">Menu Utama</button>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden"></div>
+  <div id="touch">
+    <div id="stick"><div id="nub"></div></div>
+    <button class="tbtn" id="tbPass">OPERAN</button>
+    <button class="tbtn" id="tbShoot">TEMBAK</button>
+    <button class="tbtn" id="tbSpr">SPRINT</button>
+    <button class="tbtn" id="tbTack">TEKEL</button>
+  </div>
+  <pre id="simout"></pre>
+</div>
+<script>
+'use strict';
+/* =====================================================================
+   GARUDA CUP — sepak bola 11v11, stadion malam Nusantara.
+   Vanilla Canvas 2D, tanpa library/CDN. Satu file.
+   Seksi: CONFIG | Utils | Audio | Input | Data | MatchEngine | AI |
+          SetPieces | Render | HUD | Modes/UI | Sim | ShotHooks | Boot
+   ===================================================================== */
+
+/* ---------------- CONFIG ---------------- */
+const CONFIG = {
+  PITCH_W: 105, PITCH_H: 68, GOAL_W: 7.32, GOAL_D: 2.5,
+  STEP: 1 / 60,                    // fixed timestep 60 Hz
+  MATCH_MIN_PER_SEC: 0.25,        // 90 menit laga ~ 6 menit nyata pada 1x
+  PLAYER_R: 0.9, BALL_R: 0.42,
+  BASE_SPEED: 6.4, SPRINT_MULT: 1.38, DRIBBLE_MULT: 0.86,
+  PASS_SPEED: 17, SHOT_SPEED: 30, LOB_SPEED: 13,
+  BALL_FRICTION: 0.55, BALL_STOP: 0.25,
+  TACKLE_RANGE: 2.0, TACKLE_CD: 1.4,
+  STAMINA_DRAIN: 2.6, STAMINA_REGEN: 1.1,
+  GOAL_CELEB: 3.2, HALF_MIN: 45, ET_MIN: 15,
+  MAX_PARTICLES: 420,
+  DIFFS: [
+    { name: 'Mudah',  aiSpeed: 0.86, aiReact: 0.55, aiError: 1.9, aiShoot: 0.55 },
+    { name: 'Sedang', aiSpeed: 0.97, aiReact: 0.8,  aiError: 1.15, aiShoot: 0.8 },
+    { name: 'Sulit',  aiSpeed: 1.06, aiReact: 1.05, aiError: 0.6,  aiShoot: 1.05 },
+  ],
+  COMMENTARY: {
+    goal: ['GOOOL! {p} menghukum {t}! Stadion meledak!', '{p} mencetak gol! {t} tak berdaya!', 'Gol indah {p}! Suporter {t} terdiam!', '{p} membobol gawang {t}! Skor berubah!'],
+    save: ['Penyelamatan gemilang kiper {t}!', 'Kiper {t} terbang menepis bola!', 'Tepisan luar biasa dari kiper {t}!'],
+    card: ['Kartu kuning untuk {p} ({t}).', '{p} ({t}) diganjar kartu kuning.', 'Wasit mengeluarkan kartu kuning untuk {p}.'],
+    red: ['KARTU MERAH! {p} ({t}) diusir wasit!', '{p} harus mandi lebih cepat — kartu merah!'],
+    kickoff: ['Laga dimulai! {h} vs {a}.', 'Peluit dibunyikan, bola bergulir!'],
+    half: ['Babak pertama usai.', 'Istirahat — kedua tim ke ruang ganti.'],
+    full: ['Peluit panjang! Laga usai.', 'Wasit meniup peluit akhir!'],
+    offside: ['Offside! {p} terlalu cepat.', 'Bendera hakim garis terangkat — offside {p}.'],
+    corner: ['Sepak pojok untuk {t}.', 'Pojok untuk {t} — semua pemain naik!'],
+    sub: ['Pergantian {t}: {out} diganti {inn}.', '{t} melakukan pergantian pemain.'],
+  },
+};
+
+/* ---------------- Utils ---------------- */
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const dist2 = (ax, ay, bx, by) => { const dx = ax - bx, dy = ay - by; return dx * dx + dy * dy; };
+const dist = (ax, ay, bx, by) => Math.sqrt(dist2(ax, ay, bx, by));
+const angTo = (ax, ay, bx, by) => Math.atan2(by - ay, bx - ax);
+const rand = (a, b) => a + Math.random() * (b - a);
+function mulberry32(seed) { let s = seed >>> 0; return function () { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const pick = (arr, rnd) => { const v = typeof rnd === 'function' ? rnd() : rnd; return arr[Math.floor(((v == null ? Math.random() : v)) * arr.length)]; };
+const fmtClock = m => { const mm = Math.floor(m); return String(mm).padStart(2, '0') + ':' + String(Math.floor((m - mm) * 60)).padStart(2, '0'); };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---------------- Audio (WebAudio synth) ---------------- */
+const AudioSys = {
+  ctx: null, master: null, sfx: null, music: null, enabled: true, crowdLevel: 0.12, crowdNode: null,
+  init() {
+    if (this.ctx) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain(); this.master.gain.value = 0.5; this.master.connect(this.ctx.destination);
+      this.sfx = this.ctx.createGain(); this.sfx.gain.value = 0.9; this.sfx.connect(this.master);
+      this.music = this.ctx.createGain(); this.music.gain.value = 0.4; this.music.connect(this.master);
+      this.startCrowd();
+    } catch (e) { /* audio tidak tersedia — game tetap jalan */ }
+  },
+  resume() { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); },
+  tone(freq, dur, type, vol, slideTo, when) {
+    if (!this.ctx || !this.enabled) return;
+    const t0 = this.ctx.currentTime + (when || 0);
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.2, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(this.sfx); o.start(t0); o.stop(t0 + dur + 0.05);
+  },
+  noise(dur, vol, freq, when) {
+    if (!this.ctx || !this.enabled) return;
+    const t0 = this.ctx.currentTime + (when || 0);
+    const len = Math.max(1, Math.floor(this.ctx.sampleRate * dur));
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = this.ctx.createBufferSource(); src.buffer = buf;
+    const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq || 1200;
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(vol || 0.2, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(f); f.connect(g); g.connect(this.sfx); src.start(t0);
+  },
+  startCrowd() {
+    if (!this.ctx) return;
+    const len = this.ctx.sampleRate * 2;
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const src = this.ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+    const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 500; f.Q.value = 0.6;
+    this.crowdNode = this.ctx.createGain(); this.crowdNode.gain.value = this.crowdLevel;
+    src.connect(f); f.connect(this.crowdNode); this.crowdNode.connect(this.master); src.start();
+  },
+  setCrowd(v) { this.crowdLevel = v; if (this.crowdNode) this.crowdNode.gain.linearRampToValueAtTime(this.enabled ? v : 0, this.ctx.currentTime + 0.4); },
+  whistle(times) { for (let i = 0; i < (times || 1); i++) { this.tone(2350, 0.16, 'square', 0.12, null, i * 0.22); this.tone(2400, 0.16, 'square', 0.1, null, i * 0.22 + 0.02); } if ((times || 1) > 1) this.tone(2350, 0.5, 'square', 0.12, null, (times - 1) * 0.22 + 0.2); },
+  kick(power) { this.tone(160, 0.09, 'sine', 0.25 + power * 0.2, 55); this.noise(0.06, 0.12 + power * 0.1, 900); },
+  passSnd() { this.tone(300, 0.06, 'sine', 0.1, 180); },
+  click() { this.tone(880, 0.05, 'square', 0.08); },
+  goalHorn() { [523, 659, 784].forEach((f, i) => this.tone(f, 0.5, 'sawtooth', 0.12, null, i * 0.05)); this.noise(1.2, 0.25, 3000); this.setCrowd(0.55); setTimeout(() => this.setCrowd(0.14), 2600); },
+  saveSnd() { this.noise(0.25, 0.2, 1800); this.tone(220, 0.15, 'sine', 0.15, 90); },
+  chant() { // sorakan pendek penonton
+    const notes = [392, 440, 523, 440];
+    notes.forEach((f, i) => this.tone(f, 0.16, 'triangle', 0.06, null, i * 0.14));
+  },
+};
+
+/* ---------------- Input ---------------- */
+const Input = {
+  keys: {}, pressed: {}, mouse: { x: 0, y: 0, down: false, clicked: false, wx: 0, wy: 0 },
+  joy: { active: false, dx: 0, dy: 0 },
+  touchMode: false,
+  init(canvas) {
+    window.addEventListener('keydown', e => {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
+      if (!this.keys[e.key.toLowerCase()]) this.pressed[e.key.toLowerCase()] = true;
+      this.keys[e.key.toLowerCase()] = true;
+    });
+    window.addEventListener('keyup', e => { this.keys[e.key.toLowerCase()] = false; });
+    canvas.addEventListener('mousemove', e => { const r = canvas.getBoundingClientRect(); this.mouse.x = e.clientX - r.left; this.mouse.y = e.clientY - r.top; });
+    canvas.addEventListener('mousedown', e => { if (e.button === 0) { this.mouse.down = true; this.mouse.clicked = true; } });
+    window.addEventListener('mouseup', () => { this.mouse.down = false; });
+    canvas.addEventListener('touchstart', e => { this.touchMode = true; document.getElementById('touch').classList.add('on'); }, { passive: true });
+    // joystick sentuh
+    const stick = document.getElementById('stick'), nub = document.getElementById('nub');
+    let sid = null;
+    const setJoy = t => {
+      const r = stick.getBoundingClientRect();
+      let dx = (t.clientX - (r.left + r.width / 2)) / (r.width / 2), dy = (t.clientY - (r.top + r.height / 2)) / (r.height / 2);
+      const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
+      this.joy.dx = dx; this.joy.dy = dy;
+      nub.style.left = (38 + dx * 34) + 'px'; nub.style.top = (38 + dy * 34) + 'px';
+    };
+    stick.addEventListener('touchstart', e => { e.preventDefault(); sid = e.changedTouches[0].identifier; this.joy.active = true; setJoy(e.changedTouches[0]); }, { passive: false });
+    stick.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === sid) setJoy(t); }, { passive: false });
+    const endJoy = e => { for (const t of e.changedTouches) if (t.identifier === sid) { sid = null; this.joy.active = false; this.joy.dx = 0; this.joy.dy = 0; nub.style.left = '38px'; nub.style.top = '38px'; } };
+    stick.addEventListener('touchend', endJoy); stick.addEventListener('touchcancel', endJoy);
+    const bindBtn = (id, key) => {
+      const el = document.getElementById(id);
+      el.addEventListener('touchstart', e => { e.preventDefault(); this.keys[key] = true; this.pressed[key] = true; }, { passive: false });
+      el.addEventListener('touchend', e => { e.preventDefault(); this.keys[key] = false; }, { passive: false });
+    };
+    bindBtn('tbPass', 'x'); bindBtn('tbShoot', 'z'); bindBtn('tbSpr', 'shift'); bindBtn('tbTack', 's');
+  },
+  axis() {
+    let x = 0, y = 0;
+    if (this.keys['a'] || this.keys['arrowleft']) x -= 1;
+    if (this.keys['d'] || this.keys['arrowright']) x += 1;
+    if (this.keys['w'] || this.keys['arrowup']) y -= 1;
+    if (this.keys['s'] || this.keys['arrowdown']) y += 1; // 's' = gerak bawah; tekel dipicu via wasPressed('s') saat bertahan
+    if (this.joy.active) { x += this.joy.dx; y += this.joy.dy; }
+    const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
+    return { x, y };
+  },
+  wasPressed(k) { return !!this.pressed[k]; },
+  endFrame() { this.pressed = {}; this.mouse.clicked = false; },
+};
+
+/* ---------------- Data: klub, pemain, formasi ---------------- */
+const FIRST = ['Budi', 'Agus', 'Rizky', 'Dedi', 'Fajar', 'Andi', 'Eko', 'Joko', 'Slamet', 'Hendra', 'Rian', 'Yoga', 'Putra', 'Made', 'Komang', 'Wayan', 'Asep', 'Dadan', 'Ilham', 'Bagas', 'Rangga', 'Fikri', 'Galih', 'Taufik'];
+const LAST = ['Santoso', 'Pratama', 'Wijaya', 'Kusuma', 'Saputra', 'Nugroho', 'Setiawan', 'Gunawan', 'Firmansyah', 'Ramadhan', 'Hidayat', 'Purnama', 'Laksmana', 'Siregar', 'Halim', 'Maharani', 'Anggraini', 'Puspita', 'Utama', 'Rahman'];
+const CLUBS = [
+  { id: 'GRD', name: 'Garuda Jakarta', short: 'GRD', color: '#c8102e', color2: '#ffffff', city: 'Jakarta', style: 'pressing', att: 84, mid: 82, def: 80, gk: 83, price: 42 },
+  { id: 'PSJ', name: 'Persija Raya', short: 'PSJ', color: '#e8630a', color2: '#ffffff', city: 'Jakarta', style: 'possession', att: 82, mid: 84, def: 81, gk: 82, price: 40 },
+  { id: 'BRM', name: 'Borneo Merah', short: 'BRM', color: '#b91c1c', color2: '#fbbf24', city: 'Balikpapan', style: 'counter', att: 80, mid: 78, def: 82, gk: 80, price: 36 },
+  { id: 'SBB', name: 'Sabah Biru', short: 'SBB', color: '#1d4ed8', color2: '#ffffff', city: 'Surabaya', style: 'possession', att: 81, mid: 83, def: 79, gk: 81, price: 38 },
+  { id: 'PSM', name: 'Makassar Singa', short: 'PSM', color: '#dc2626', color2: '#111827', city: 'Makassar', style: 'longball', att: 83, mid: 79, def: 80, gk: 79, price: 35 },
+  { id: 'PSS', name: 'Sleman Elang', short: 'PSS', color: '#15803d', color2: '#facc15', city: 'Sleman', style: 'counter', att: 79, mid: 80, def: 81, gk: 80, price: 33 },
+  { id: 'BFC', name: 'Bandung Api', short: 'BFC', color: '#1e40af', color2: '#f8fafc', city: 'Bandung', style: 'pressing', att: 82, mid: 81, def: 78, gk: 82, price: 37 },
+  { id: 'MDU', name: 'Madura Laskar', short: 'MDU', color: '#0f766e', color2: '#ffffff', city: 'Madura', style: 'longball', att: 78, mid: 77, def: 80, gk: 78, price: 30 },
+];
+const FORMATIONS = {
+  '4-4-2': [[0, 0], [-38, -14], [-38, 14], [-40, -28], [-40, 28], [-16, -24], [-16, 24], [-14, -8], [-14, 8], [8, -12], [8, 12]],
+  '4-3-3': [[0, 0], [-38, -14], [-38, 14], [-40, -28], [-40, 28], [-16, -18], [-16, 18], [-14, 0], [6, -20], [10, 0], [6, 20]],
+  '3-5-2': [[0, 0], [-38, -12], [-38, 12], [-40, 0], [-16, -28], [-16, 28], [-14, -12], [-14, 12], [-12, 0], [8, -10], [8, 10]],
+};
+const ROLES = ['GK', 'DF', 'DF', 'DF', 'DF', 'MF', 'MF', 'MF', 'MF', 'FW', 'FW'];
+function makeSquad(club, rnd) {
+  const r = rnd || Math.random;
+  const used = new Set(); const squad = [];
+  const mk = (role, base) => {
+    let nm; do { nm = pick(FIRST, r) + ' ' + pick(LAST, r); } while (used.has(nm)); used.add(nm);
+    const q = clamp(Math.round(base + (r() * 14 - 7)), 55, 96);
+    return { name: nm, role, num: 0, pac: clamp(q + Math.round(r() * 10 - 5), 50, 97), sho: clamp(q + Math.round(r() * 10 - 5), 50, 97), pas: clamp(q + Math.round(r() * 10 - 5), 50, 97), def: clamp(q + Math.round(r() * 10 - 5), 50, 97), sta: 100, morale: 75 + Math.round(r() * 20), value: Math.max(2, Math.round(q / 6)) };
+  };
+  const nums = { GK: [1], DF: [2, 3, 4, 5], MF: [6, 7, 8, 10], FW: [9, 11] };
+  for (let i = 0; i < 11; i++) {
+    const role = ROLES[i];
+    const base = role === 'GK' ? club.gk : role === 'DF' ? club.def : role === 'MF' ? club.mid : club.att;
+    const p = mk(role, base); p.num = nums[role].shift() || (12 + i); squad.push(p);
+  }
+  for (let i = 0; i < 7; i++) {
+    const role = pick(['DF', 'MF', 'MF', 'FW', 'FW', 'DF', 'GK'], r);
+    const base = role === 'GK' ? club.gk - 4 : role === 'DF' ? club.def - 4 : role === 'MF' ? club.mid - 4 : club.att - 4;
+    const p = mk(role, base); p.num = 12 + i; squad.push(p);
+  }
+  return squad;
+}
+function clubById(id) { return CLUBS.find(c => c.id === id); }
+
+/* ---------------- Match engine ---------------- */
+const PITCH = { x0: -52.5, x1: 52.5, y0: -34, y1: 34 };
+function formationSpots(form, attackingRight) {
+  // anchor lapangan (x: -52..52, y: -34..34); formasi relatif ke gawang sendiri
+  const base = FORMATIONS[form] || FORMATIONS['4-4-2'];
+  return base.map(([fx, fy]) => {
+    const x = fx * 1.05 + (attackingRight ? 0 : 0);
+    const y = fy * 0.95;
+    return { x: attackingRight ? x : -x, y };
+  });
+}
+function makePlayer(team, i, club, squadEntry, form, attackingRight) {
+  const spots = formationSpots(form, attackingRight);
+  const s = spots[i];
+  return {
+    team, idx: i, role: ROLES[i], num: squadEntry.num, name: squadEntry.name,
+    pac: squadEntry.pac, sho: squadEntry.sho, pas: squadEntry.pas, def: squadEntry.def,
+    x: s.x, y: s.y, hx: s.x, hy: s.y, vx: 0, vy: 0,
+    stamina: 100, morale: squadEntry.morale, tackleCd: 0, skillCd: 0, trapT: 0,
+    hasBall: false, off: false, yellow: 0, red: false, subbed: false,
+    dir: attackingRight ? 0 : Math.PI, runPhase: Math.random() * 6.28, speedNow: 0,
+  };
+}
+function createMatch(opts) {
+  const rnd = mulberry32(opts.seed || 20261208);
+  const home = { club: opts.homeClub, squad: opts.homeSquad || makeSquad(opts.homeClub, rnd), formation: opts.homeForm || '4-4-2', mentality: 'seimbang', style: opts.homeClub.style, bench: [], goals: 0 };
+  const away = { club: opts.awayClub, squad: opts.awaySquad || makeSquad(opts.awayClub, rnd), formation: opts.awayForm || '4-4-2', mentality: 'seimbang', style: opts.awayClub.style, bench: [], goals: 0 };
+  home.bench = home.squad.slice(11); away.bench = away.squad.slice(11);
+  const m = {
+    mode: opts.mode || 'kickoff', seed: opts.seed || 20261208, rnd,
+    home, away, players: [], ball: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, owner: null, lastTouch: 0, spin: 0 },
+    clock: 0, half: 1, phase: 'kickoff', phaseT: 0, kickoffTeam: 0,
+    score: [0, 0], stats: [blankStats(), blankStats()],
+    events: [], feed: [], subsUsed: [0, 0], cards: [], shotMap: [],
+    controlled: 9, userTeam: opts.userTeam != null ? opts.userTeam : 0,
+    diff: CONFIG.DIFFS[opts.diff || 1], speed: 1, attract: !!opts.attract,
+    cam: { x: 0, y: 0, zoom: 1, shake: 0 },
+    particles: [], crowd: 0.3, crowdJump: 0, goalBanner: null,
+    offsideLine: null, setPiece: null, pens: null, train: null,
+    winner: null, motm: null, ended: false, paused: false,
+    lastScorer: null, commentary: '', commentaryT: 0,
+    ff: false, kickoffDone: false,
+  };
+  for (let i = 0; i < 11; i++) m.players.push(makePlayer(0, i, home.club, home.squad[i], home.formation, true));
+  for (let i = 0; i < 11; i++) m.players.push(makePlayer(1, i, away.club, away.squad[i], away.formation, false));
+  m.players[0].x = -50; m.players[0].y = 0; m.players[11].x = 50; m.players[11].y = 0;
+  resetKickoff(m, 0);
+  return m;
+}
+function blankStats() { return { shots: 0, onTarget: 0, passes: 0, passOk: 0, tackles: 0, fouls: 0, corners: 0, offsides: 0, poss: 0 }; }
+function teamPlayers(m, t) { return m.players.filter(p => p.team === t && !p.red && !p.subbed); }
+function gkOf(m, t) { return m.players.find(p => p.team === t && p.role === 'GK' && !p.red); }
+function attackDir(m, t) { // +1 menyerang ke kanan (gawang x=+52.5), -1 ke kiri
+  const swapped = m.half >= 2; // babak kedua tukar sisi
+  return (t === 0) ? (swapped ? -1 : 1) : (swapped ? 1 : -1);
+}
+function goalX(m, t) { return attackDir(m, t) > 0 ? PITCH.x1 : PITCH.x0; }
+function ownGoalX(m, t) { return -goalX(m, t); }
+function resetKickoff(m, team) {
+  m.kickoffTeam = team;
+  const spotsH = formationSpots(m.home.formation, attackDir(m, 0) > 0);
+  const spotsA = formationSpots(m.away.formation, attackDir(m, 1) > 0);
+  m.players.forEach(p => {
+    const s = p.team === 0 ? spotsH[p.idx] : spotsA[p.idx];
+    p.x = s.x; p.y = s.y; p.vx = 0; p.vy = 0; p.hasBall = false; p.trapT = 0;
+    p.hx = s.x; p.hy = s.y; // perbarui jangkar formasi (tukar sisi babak 2)
+  });
+  // kiper berdiri di depan gawang sendiri (bukan di tengah lapangan)
+  for (const t of [0, 1]) {
+    const gk = m.players.find(p => p.team === t && p.role === 'GK');
+    if (gk) { gk.x = ownGoalX(m, t) + attackDir(m, t) * 2.5; gk.y = 0; }
+  }
+  m.ball.x = 0; m.ball.y = 0; m.ball.z = 0; m.ball.vx = 0; m.ball.vy = 0; m.ball.vz = 0;
+  const avail = teamPlayers(m, team);
+  const kickers = avail.filter(p => p.role === 'FW');
+  const k = kickers[0] || avail[0];
+  const k2 = kickers[1] || avail[1];
+  if (k) { k.x = -0.9 * attackDir(m, team); k.y = 0.4; }
+  if (k2 && k2 !== k) { k2.x = -0.9 * attackDir(m, team); k2.y = -0.4; }
+  m.ball.owner = k; k.hasBall = true; m.ball.lastTouch = team;
+  m.phase = 'kickoff'; m.phaseT = 0; m.setPiece = null;
+  m.controlled = pickControlled(m);
+}
+function pickControlled(m) {
+  const mates = teamPlayers(m, m.userTeam).filter(p => p.role !== 'GK');
+  if (!mates.length) return 0;
+  let best = mates[0], bd = 1e9;
+  for (const p of mates) { const d = dist2(p.x, p.y, m.ball.x, m.ball.y); if (d < bd) { bd = d; best = p; } }
+  return m.players.indexOf(best);
+}
+function addEvent(m, text, kind) {
+  m.events.push({ min: m.clock, text, kind: kind || 'info' });
+  m.feed.unshift({ min: m.clock, text }); if (m.feed.length > 4) m.feed.pop();
+  m.commentary = text; m.commentaryT = 5;
+}
+function say(m, key, vars) {
+  let t = pick(CONFIG.COMMENTARY[key], m.rnd);
+  for (const k in vars) t = t.replace('{' + k + '}', vars[k]);
+  addEvent(m, t, key === 'goal' ? 'goal' : key === 'red' ? 'red' : 'info');
+}
+function burst(m, x, y, n, colors, spread, up) {
+  for (let i = 0; i < n; i++) {
+    if (m.particles.length >= CONFIG.MAX_PARTICLES) return;
+    const a = Math.random() * 6.283, sp = (spread || 3) * (0.4 + Math.random() * 0.8);
+    m.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - (up || 0), life: 0.6 + Math.random() * 0.8, max: 1.4, color: pick(colors), size: 1.5 + Math.random() * 2.5 });
+  }
+}
+
+/* ---- bola: fisika ---- */
+function updateBall(m, dt) {
+  const b = m.ball;
+  if (b.owner) {
+    const o = b.owner;
+    b.x = o.x + Math.cos(o.dir) * 0.9; b.y = o.y + Math.sin(o.dir) * 0.9; b.z = 0;
+    b.vx = 0; b.vy = 0; b.vz = 0;
+    return;
+  }
+  b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+  let fr = Math.exp(-CONFIG.BALL_FRICTION * dt);
+  // operan: bola melambat saat mendekati titik tiba supaya bisa ditangkap
+  if (m.pendingPass && m.pendingPass.arrive) {
+    const da = dist(b.x, b.y, m.pendingPass.arrive.x, m.pendingPass.arrive.y);
+    if (da < 8) fr *= Math.exp(-2.2 * dt);
+  }
+  b.vx *= fr; b.vy *= fr;
+  if (b.z > 0 || b.vz > 0) { b.vz -= 22 * dt; if (b.z <= 0) { b.z = 0; b.vz = -b.vz * 0.32; if (Math.abs(b.vz) < 1.2) b.vz = 0; } }
+  if (Math.hypot(b.vx, b.vy) < CONFIG.BALL_STOP && b.z === 0) { b.vx = 0; b.vy = 0; }
+  b.x = clamp(b.x, PITCH.x0 - 6, PITCH.x1 + 6);
+  b.y = clamp(b.y, PITCH.y0 - 6, PITCH.y1 + 6);
+}
+function kickBall(m, from, tx, ty, speed, lift, ownerTeam) {
+  const b = m.ball;
+  if (b.owner) { b.owner.hasBall = false; b.owner = null; }
+  const a = angTo(from.x, from.y, tx, ty);
+  b.vx = Math.cos(a) * speed; b.vy = Math.sin(a) * speed;
+  b.vz = lift || 0; b.x = from.x; b.y = from.y; b.z = 0.2;
+  b.lastTouch = ownerTeam;
+  b.spin = (Math.random() - 0.5) * 2;
+}
+function passBall(m, passer, target, opts) {
+  opts = opts || {};
+  const lead = opts.lead || 0;
+  const tx = target.x + target.vx * lead, ty = target.y + target.vy * lead;
+  const d = dist(passer.x, passer.y, tx, ty);
+  const speed = clamp(d * 1.15, 8, 15);
+  kickBall(m, passer, tx, ty, speed, opts.lift || 0, passer.team);
+  m.stats[passer.team].passes++;
+  m.pendingPass = { target, team: passer.team, t: 1.6, offside: opts.offside || false, fromX: passer.x, fromY: passer.y, arrive: { x: tx, y: ty } };
+  m.passCd = m.passCd || [0, 0]; m.passCd[passer.team] = 0.6;
+  AudioSys.passSnd();
+}
+function shootBall(m, shooter, tx, ty, power) {
+  const speed = CONFIG.SHOT_SPEED * (0.75 + power * 0.45);
+  const err = (1 - shooter.sho / 130) * 3.4 * (1.6 - power);
+  const gx = goalX(m, shooter.team);
+  const gy = clamp(ty + (m.rnd() - 0.5) * err * 2, -CONFIG.GOAL_W / 2 - 1.5, CONFIG.GOAL_W / 2 + 1.5);
+  kickBall(m, shooter, gx, gy, speed, 2.5 + power * 5, shooter.team);
+  m.stats[shooter.team].shots++;
+  const onT = Math.abs(gy) < CONFIG.GOAL_W / 2 - 0.15;
+  if (onT) m.stats[shooter.team].onTarget++;
+  m.shotMap.push({ x: shooter.x, y: shooter.y, gx, gy, team: shooter.team, onTarget: onT, min: m.clock });
+  m.pendingShot = { shooter, gx, gy, onTarget: onT, decided: false, t: 0.35 };
+  AudioSys.kick(power);
+  burst(m, shooter.x, shooter.y, 6, ['#ffffff', '#cbd5e1'], 2, 1);
+}
+
+/* ---- AI: keputusan pembawa bola ---- */
+function aiDecideCarrier(m, p, dt) {
+  const dir = attackDir(m, p.team);
+  const gx = goalX(m, p.team), gy = 0;
+  const dGoal = dist(p.x, p.y, gx, gy);
+  const mates = teamPlayers(m, p.team).filter(q => q !== p && q.role !== 'GK');
+  const foes = teamPlayers(m, 1 - p.team);
+  const nearestFoe = foes.reduce((a, q) => dist2(q.x, q.y, p.x, p.y) < dist2(a.x, a.y, p.x, p.y) ? q : a, foes[0]);
+  const pressD = nearestFoe ? dist(p.x, p.y, nearestFoe.x, nearestFoe.y) : 99;
+  const diff = m.diff;
+  p.holdT = (p.holdT || 0) + dt;
+  const passCd = (m.passCd && m.passCd[p.team]) || 0;
+  // tembak bila dekat & sudut terbuka (tahan bola dulu sejenak)
+  if (p.holdT > 0.5 && dGoal < 24 + p.sho * 0.06 && Math.abs(p.y) < 20 && m.rnd() < 0.008 * diff.aiShoot * dt * 60) {
+    const corner = (m.rnd() < 0.5 ? -1 : 1) * (CONFIG.GOAL_W / 2 - 0.7);
+    shootBall(m, p, gx, corner, 0.55 + m.rnd() * 0.4);
+    return;
+  }
+  // operan bila ditekan atau ada teman terbuka di depan (dengan jeda)
+  if (p.holdT > 0.7 && passCd <= 0 && (pressD < 3.2 || m.rnd() < 0.004) && mates.length) {
+    let best = null, bs = -1e9;
+    for (const q of mates) {
+      const fwd = (q.x - p.x) * dir;
+      const open = Math.min(...foes.map(f => dist(q.x, q.y, f.x, f.y)));
+      const score = fwd * 0.9 + open * 1.6 + (q.role === 'FW' ? 4 : 0) - dist(p.x, p.y, q.x, q.y) * 0.25;
+      if (score > bs) { bs = score; best = q; }
+    }
+    if (best && bs > 2) {
+      const off = isOffsidePos(m, best, p.team);
+      passBall(m, p, best, { offside: off });
+      return;
+    }
+  }
+  // umpan silang dari sayap
+  if (Math.abs(p.y) > 22 && ((dir > 0 && p.x > 30) || (dir < 0 && p.x < -30)) && m.rnd() < 0.02 * dt * 60) {
+    const fw = mates.filter(q => q.role === 'FW').sort((a, b) => Math.abs(a.y) - Math.abs(b.y))[0];
+    if (fw) { passBall(m, p, fw, { lift: 6, lead: 0.5 }); return; }
+  }
+  // dribel: maju + hindari bek terdekat
+  let tx = p.x + dir * 14, ty = p.y * 0.6;
+  if (nearestFoe && pressD < 5) {
+    const away = angTo(nearestFoe.x, nearestFoe.y, p.x, p.y);
+    tx = p.x + Math.cos(away) * 6 + dir * 8; ty = p.y + Math.sin(away) * 6;
+  }
+  movePlayerToward(m, p, tx, ty, 1, dt, true);
+}
+function isOffsidePos(m, p, team) {
+  const dir = attackDir(m, team);
+  const foes = teamPlayers(m, 1 - team).slice().sort((a, b) => (b.x * dir) - (a.x * dir));
+  const secondLast = foes[1] ? foes[1].x * dir : 99;
+  const ballX = m.ball.x * dir;
+  return (p.x * dir) > secondLast && (p.x * dir) > ballX && (p.x * dir) > 0;
+}
+function movePlayerToward(m, p, tx, ty, urgency, dt, dribbling) {
+  const sp = playerSpeed(m, p, dribbling) * (0.75 + urgency * 0.35);
+  const a = angTo(p.x, p.y, tx, ty);
+  const d = dist(p.x, p.y, tx, ty);
+  if (d < 0.3) return;
+  p.vx = Math.cos(a) * sp; p.vy = Math.sin(a) * sp;
+  p.x += p.vx * dt; p.y += p.vy * dt;
+  p.dir = a; p.speedNow = sp;
+  p.x = clamp(p.x, PITCH.x0 - 3, PITCH.x1 + 3);
+  p.y = clamp(p.y, PITCH.y0 - 3, PITCH.y1 + 3);
+  p.runPhase += dt * sp * 1.4;
+}
+function playerSpeed(m, p, dribbling) {
+  let s = CONFIG.BASE_SPEED * (0.82 + p.pac / 100 * 0.42);
+  if (dribbling) s *= CONFIG.DRIBBLE_MULT;
+  s *= (0.72 + p.stamina / 100 * 0.36);           // stamina memengaruhi kecepatan
+  s *= (0.9 + p.morale / 100 * 0.16);             // moral
+  if (p.team !== m.userTeam || m.attract) s *= m.diff.aiSpeed;
+  if (p.sprinting) s *= CONFIG.SPRINT_MULT;
+  return s;
+}
+function aiOffBall(m, p, dt) {
+  const dir = attackDir(m, p.team);
+  const hasBall = m.ball.owner && m.ball.owner.team === p.team;
+  const b = m.ball;
+  // penerima operan: lari ke titik tiba bola
+  if (m.pendingPass && m.pendingPass.target === p && !b.owner) {
+    const a = m.pendingPass.arrive || { x: b.x, y: b.y };
+    movePlayerToward(m, p, a.x, a.y, 1.25, dt, false);
+    return;
+  }
+  // bola lepas: 2 pemain terdekat tiap tim mengejar
+  if (!b.owner && b.z < 1.3) {
+    const mates = teamPlayers(m, p.team).filter(q => q.role !== 'GK' || Math.abs(b.x - ownGoalX(m, p.team)) < 18);
+    const sorted = mates.slice().sort((a, c) => dist2(a.x, a.y, b.x, b.y) - dist2(c.x, c.y, b.x, b.y));
+    if (sorted[0] === p || sorted[1] === p) {
+      movePlayerToward(m, p, b.x + b.vx * 0.2, b.y + b.vy * 0.2, 1.1, dt, false);
+      return;
+    }
+  }
+  let tx, ty;
+  if (p.role === 'GK') {
+    const gx = ownGoalX(m, p.team);
+    tx = gx - dir * 2.2; ty = clamp(b.y * 0.28, -8, 8);
+    // kiper menyapu bola liar di dekat kotak
+    if (!b.owner && dist(p.x, p.y, b.x, b.y) < 9 && Math.abs(b.x - gx) < 16) { tx = b.x; ty = b.y; }
+  } else if (hasBall) {
+    // dukungan: jaga jarak, buat ruang
+    const anchorX = p.hx + (b.x * 0.55);
+    tx = clamp(anchorX + (p.role === 'FW' ? dir * 9 : 0), PITCH.x0 + 2, PITCH.x1 - 2);
+    ty = clamp(p.hy * 0.8 + b.y * 0.22, PITCH.y0 + 2, PITCH.y1 - 2);
+    // lari terobosan sesekali
+    if (p.role === 'FW' && m.rnd() < 0.002) { tx = clamp(b.x + dir * 22, PITCH.x0 + 4, PITCH.x1 - 4); ty = clamp((m.rnd() - 0.5) * 40, -30, 30); }
+  } else {
+    // bertahan: kembali ke posisi + pressing
+    const foes = teamPlayers(m, 1 - p.team);
+    const carrier = m.ball.owner;
+    const isPresser = carrier && p.role !== 'GK' && (() => {
+      const mates = teamPlayers(m, p.team).filter(q => q.role !== 'GK');
+      const sorted = mates.slice().sort((a, c) => dist2(a.x, a.y, carrier.x, carrier.y) - dist2(c.x, c.y, carrier.x, carrier.y));
+      return sorted[0] === p || (m.diff.aiReact > 0.9 && sorted[1] === p);
+    })();
+    if (isPresser) { tx = carrier.x; ty = carrier.y; }
+    else {
+      const anchorX = p.hx + (b.x * 0.5);
+      tx = clamp(anchorX, PITCH.x0 + 2, PITCH.x1 - 2);
+      ty = clamp(p.hy * 0.85 + b.y * 0.18, PITCH.y0 + 2, PITCH.y1 - 2);
+      // gaya pressing: garis naik
+      const team = p.team === 0 ? m.home : m.away;
+      if (team.style === 'pressing') tx += dir * 4;
+      if (team.style === 'longball') tx -= dir * 3;
+    }
+  }
+  const urgency = (p.role === 'GK') ? 0.8 : 0.9;
+  movePlayerToward(m, p, tx, ty, urgency, dt, false);
+}
+function aiGoalkeeper(m, gk, dt) {
+  // sudah ditangani di aiOffBall; tambah reaksi penyelamatan saat tembakan datang
+  const b = m.ball;
+  if (!b.owner && m.pendingShot && !m.pendingShot.decided) {
+    const gx = ownGoalX(m, gk.team);
+    const tHit = Math.abs(b.x - gx) / Math.max(1, Math.abs(b.vx));
+    if (tHit < 0.55) {
+      // putuskan save SEKALI per tembakan
+      const sh = m.pendingShot;
+      const skill = (gk.def / 100) * 0.58 + (1 - Math.abs(sh.gy) / (CONFIG.GOAL_W / 2)) * 0.12;
+      const save = m.rnd() < clamp(skill, 0.2, 0.78);
+      sh.decided = true;
+      if (save) {
+        // tepisan: bola mental ke samping
+        const side = sh.gy > 0 ? -1 : 1;
+        b.vx = -b.vx * 0.25; b.vy = side * (6 + m.rnd() * 4); b.vz = 2 + m.rnd() * 2;
+        b.lastTouch = gk.team;
+        gk.dive = { t: 0.5, dir: side };
+        say(m, 'save', { t: (gk.team === 0 ? m.home : m.away).club.name });
+        AudioSys.saveSnd();
+        burst(m, b.x, b.y, 8, ['#ffffff', '#93c5fd'], 2, 1);
+      }
+    }
+  }
+  aiOffBall(m, gk, dt);
+}
+
+/* ---- kontrol pemain (user) ---- */
+function userControl(m, dt) {
+  const p = m.players[m.controlled];
+  if (!p || p.red || p.subbed) { m.controlled = pickControlled(m); return; }
+  const ax = Input.axis();
+  const hasBall = m.ball.owner === p;
+  const defending = m.ball.owner && m.ball.owner.team !== m.userTeam;
+  p.sprinting = !!Input.keys['shift'] && (ax.x || ax.y) && p.stamina > 5;
+  if (p.sprinting) p.stamina = Math.max(0, p.stamina - CONFIG.STAMINA_DRAIN * dt * 2);
+  else p.stamina = Math.min(100, p.stamina + CONFIG.STAMINA_REGEN * dt);
+  // gerak
+  if (ax.x || ax.y) {
+    const sp = playerSpeed(m, p, hasBall);
+    p.vx = ax.x * sp; p.vy = ax.y * sp;
+    p.x = clamp(p.x + p.vx * dt, PITCH.x0 - 3, PITCH.x1 + 3);
+    p.y = clamp(p.y + p.vy * dt, PITCH.y0 - 3, PITCH.y1 + 3);
+    p.dir = Math.atan2(ax.y, ax.x); p.speedNow = sp; p.runPhase += dt * sp * 1.4;
+  } else { p.vx = 0; p.vy = 0; p.speedNow = 0; }
+  if (Input.wasPressed('q')) { m.controlled = nextControlled(m); AudioSys.click(); }
+  if (hasBall) {
+    // step-over
+    if (Input.wasPressed(' ') && p.skillCd <= 0) {
+      p.skillCd = 2.5; p.skillBurst = 0.35; p.stamina = Math.max(0, p.stamina - 6);
+      burst(m, p.x, p.y, 8, ['#f5b301', '#ffffff'], 2, 0.5);
+    }
+    if (p.skillBurst > 0) { p.skillBurst -= dt; const sp = playerSpeed(m, p, true) * 1.5; p.x += Math.cos(p.dir) * sp * dt; p.y += Math.sin(p.dir) * sp * dt; }
+    // operan
+    if (Input.wasPressed('x')) doUserPass(m, p, false);
+    if (Input.wasPressed('c')) doUserPass(m, p, true);
+    // lob / silang
+    if (Input.wasPressed('v')) {
+      const dir = attackDir(m, p.team);
+      const fw = teamPlayers(m, p.team).filter(q => q.role === 'FW').sort((a, b) => (b.x * dir) - (a.x * dir))[0];
+      if (fw) passBall(m, p, fw, { lift: 7, lead: 0.6 });
+    }
+    // tembak: tahan Z = power
+    if (Input.keys['z']) { m.shotPower = clamp((m.shotPower || 0) + dt * 1.4, 0, 1); }
+    else if (m.shotPower > 0.05) {
+      const dir = attackDir(m, p.team);
+      const gx = goalX(m, p.team);
+      const aimY = clamp(p.y + (Input.keys['arrowup'] ? -3 : 0) + (Input.keys['arrowdown'] ? 3 : 0) + (m.rnd() - 0.5) * 1.2, -CONFIG.GOAL_W / 2 + 0.4, CONFIG.GOAL_W / 2 - 0.4);
+      shootBall(m, p, gx, aimY, 0.3 + m.shotPower * 0.7);
+      m.shotPower = 0;
+    }
+  } else if (defending) {
+    if (Input.wasPressed('s')) tryTackle(m, p, m.ball.owner);
+  }
+  if (p.tackleCd > 0) p.tackleCd -= dt;
+  if (p.skillCd > 0) p.skillCd -= dt;
+}
+function nextControlled(m) {
+  const mates = teamPlayers(m, m.userTeam).filter(p => p.role !== 'GK');
+  const cur = m.players[m.controlled];
+  const sorted = mates.slice().sort((a, b) => dist2(a.x, a.y, m.ball.x, m.ball.y) - dist2(b.x, b.y, m.ball.x, m.ball.y));
+  const i = sorted.indexOf(cur);
+  return m.players.indexOf(sorted[(i + 1) % sorted.length]);
+}
+function doUserPass(m, p, through) {
+  const dir = attackDir(m, p.team);
+  const ax = Input.axis();
+  const mates = teamPlayers(m, p.team).filter(q => q !== p && q.role !== 'GK');
+  if (!mates.length) return;
+  let best = null, bs = -1e9;
+  for (const q of mates) {
+    const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1;
+    const align = (dx * ax.x + dy * ax.y) / d; // searah input
+    const fwd = dx * dir;
+    const open = Math.min(...teamPlayers(m, 1 - p.team).map(f => dist(q.x, q.y, f.x, f.y)));
+    let score = (ax.x || ax.y ? align * 12 : 0) + fwd * 0.5 + open * 1.2 - d * 0.2 + (q.role === 'FW' && through ? 6 : 0);
+    if (through) score += fwd * 0.8;
+    if (score > bs) { bs = score; best = q; }
+  }
+  if (best) passBall(m, p, best, { lead: through ? 0.8 : 0.25, lift: through ? 1.5 : 0, offside: isOffsidePos(m, best, p.team) });
+}
+function tryTackle(m, tackler, carrier) {
+  if (!carrier || tackler.tackleCd > 0) return;
+  tackler.tackleCd = CONFIG.TACKLE_CD;
+  const d = dist(tackler.x, tackler.y, carrier.x, carrier.y);
+  if (d > CONFIG.TACKLE_RANGE + 0.9) return;
+  m.stats[tackler.team].tackles++;
+  const winP = clamp(0.5 + (tackler.def - carrier.pac) / 120, 0.25, 0.8);
+  if (m.rnd() < winP) {
+    // berhasil: bola lepas
+    const a = angTo(carrier.x, carrier.y, tackler.x, tackler.y);
+    kickBall(m, carrier, carrier.x + Math.cos(a) * 4, carrier.y + Math.sin(a) * 4, 5, 0.5, tackler.team);
+    burst(m, carrier.x, carrier.y, 6, ['#ffffff'], 2, 0.5);
+    AudioSys.noise(0.08, 0.12, 800);
+  } else {
+    // gagal: pelanggaran?
+    if (m.rnd() < 0.3) giveFoul(m, tackler, carrier, 'tekel keras');
+    else { burst(m, carrier.x, carrier.y, 4, ['#cbd5e1'], 1.5, 0.5); }
+  }
+}
+function giveFoul(m, fouler, victim, why) {
+  const team = fouler.team;
+  m.stats[team].fouls++;
+  const inBox = isInBox(m, victim, 1 - team);
+  fouler.fouls = (fouler.fouls || 0) + 1;
+  let cardKind = null;
+  if (fouler.yellow >= 1 && m.rnd() < 0.35) cardKind = 'red'; // kartu kuning kedua
+  else if (m.rnd() < 0.16 + fouler.fouls * 0.05) cardKind = 'yellow';
+  else if (fouler.fouls >= 4 && m.rnd() < 0.08) cardKind = 'red'; // tekel brutal berulang
+  if (cardKind === 'yellow') { fouler.yellow++; say(m, 'card', { p: fouler.name, t: (team === 0 ? m.home : m.away).club.short }); }
+  if (cardKind === 'red') { fouler.red = true; say(m, 'red', { p: fouler.name, t: (team === 0 ? m.home : m.away).club.short }); AudioSys.whistle(3); }
+  AudioSys.whistle(1);
+  if (inBox) startPenalty(m, 1 - team, fouler);
+  else startSetPiece(m, 'freekick', 1 - team, { x: victim.x, y: victim.y });
+}
+function isInBox(m, p, defendingTeam) {
+  const gx = ownGoalX(m, defendingTeam);
+  const dir = attackDir(m, defendingTeam);
+  const dx = (p.x - gx) * dir;
+  return dx > -16.5 && dx < 0 && Math.abs(p.y) < 20;
+}
+
+/* ---- set piece ---- */
+function startSetPiece(m, type, team, pos) {
+  m.phase = type; m.phaseT = 0;
+  const dir = attackDir(m, team);
+  let spot = { x: pos.x, y: pos.y };
+  if (type === 'corner') {
+    const cy = pos.y > 0 ? PITCH.y1 : PITCH.y0;
+    spot = { x: goalX(m, team), y: cy };
+    m.stats[team].corners++;
+    say(m, 'corner', { t: (team === 0 ? m.home : m.away).club.short });
+  }
+  if (type === 'goalkick') { spot = { x: ownGoalX(m, team) + dir * 6, y: clamp(pos.y, -8, 8) }; }
+  const taker = teamPlayers(m, team).filter(p => p.role !== 'GK').sort((a, b) => dist2(a.x, a.y, spot.x, spot.y) - dist2(b.x, b.y, spot.x, spot.y))[0];
+  if (taker) { taker.x = spot.x - dir * 1.2; taker.y = clamp(spot.y, PITCH.y0 + 1, PITCH.y1 - 1); taker.vx = 0; taker.vy = 0; }
+  m.ball.owner = null; m.ball.x = spot.x; m.ball.y = spot.y; m.ball.z = 0; m.ball.vx = 0; m.ball.vy = 0; m.ball.vz = 0;
+  // pemain masuk kotak untuk corner / freekick (taker tetap di bola)
+  if (type === 'corner' || type === 'freekick') positionForSetPiece(m, team, type, taker);
+  m.setPiece = { type, team, taker, target: { x: goalX(m, team) - dir * 11, y: 0 }, power: 0, auto: 3.5 };
+  AudioSys.whistle(1);
+}
+function positionForSetPiece(m, team, type, taker) {
+  const dir = attackDir(m, team);
+  const gx = goalX(m, team);
+  const attackers = teamPlayers(m, team).filter(p => p.role !== 'GK' && p !== taker);
+  attackers.forEach((p, i) => {
+    const slot = i % 5;
+    p.x = clamp(gx - dir * (6 + slot * 3), PITCH.x0 + 2, PITCH.x1 - 2);
+    p.y = clamp(-14 + slot * 7 + (i % 2 ? 3 : -3), PITCH.y0 + 2, PITCH.y1 - 2);
+  });
+  const defenders = teamPlayers(m, 1 - team).filter(p => p.role !== 'GK');
+  defenders.forEach((p, i) => {
+    const slot = i % 5;
+    p.x = clamp(gx - dir * (4 + slot * 2.5), PITCH.x0 + 2, PITCH.x1 - 2);
+    p.y = clamp(-12 + slot * 6, PITCH.y0 + 2, PITCH.y1 - 2);
+  });
+  const gk = gkOf(m, 1 - team); if (gk) { gk.x = gx - dir * 1.5; gk.y = 0; }
+}
+function updateSetPiece(m, dt) {
+  const sp = m.setPiece; if (!sp) return;
+  sp.auto -= dt;
+  const isUser = sp.team === m.userTeam && !m.attract;
+  // gerakkan target
+  if (isUser) {
+    const ax = Input.axis();
+    sp.target.x = clamp(sp.target.x + ax.x * 14 * dt, PITCH.x0 + 4, PITCH.x1 - 4);
+    sp.target.y = clamp(sp.target.y + ax.y * 14 * dt, PITCH.y0 + 4, PITCH.y1 - 4);
+    if (Input.keys['z']) sp.power = clamp(sp.power + dt * 1.2, 0, 1);
+    else if (sp.power > 0.05 || Input.wasPressed('x')) { executeSetPiece(m, sp); return; }
+  }
+  if (sp.auto <= 0) {
+    // AI: pilih target di kotak
+    sp.target = { x: goalX(m, sp.team) - attackDir(m, sp.team) * (6 + m.rnd() * 8), y: (m.rnd() - 0.5) * 22 };
+    sp.power = 0.55 + m.rnd() * 0.3;
+    executeSetPiece(m, sp);
+  }
+}
+function executeSetPiece(m, sp) {
+  const dir = attackDir(m, sp.team);
+  const lift = sp.type === 'corner' ? 8 : sp.type === 'freekick' ? 5 : 4;
+  const speed = sp.type === 'goalkick' ? 24 : 16 + sp.power * 8;
+  const from = sp.taker;
+  kickBall(m, from, sp.target.x, sp.target.y, speed, lift, sp.team);
+  m.setPiece = null; m.phase = 'play'; m.phaseT = 0;
+  AudioSys.kick(0.6);
+  if (sp.team === m.userTeam) m.controlled = pickControlled(m);
+}
+
+/* ---- penalti dalam laga ---- */
+function startPenalty(m, team, fouler) {
+  m.phase = 'penalty'; m.phaseT = 0;
+  const dir = attackDir(m, team);
+  const gx = goalX(m, team);
+  const taker = teamPlayers(m, team).filter(p => p.role === 'FW').sort((a, b) => b.sho - a.sho)[0];
+  taker.x = gx - dir * 11; taker.y = 0;
+  const gk = gkOf(m, 1 - team); gk.x = gx - dir * 0.8; gk.y = 0;
+  m.ball.owner = null; m.ball.x = taker.x; m.ball.y = taker.y; m.ball.z = 0; m.ball.vx = 0; m.ball.vy = 0; m.ball.vz = 0;
+  m.setPiece = { type: 'penalty', team, taker, target: { x: gx, y: (m.rnd() - 0.5) * 5 }, power: 0.7, auto: 4 };
+  addEvent(m, 'PENALTI untuk ' + (team === 0 ? m.home : m.away).club.name + '!', 'goal');
+  AudioSys.whistle(1);
+}
+
+/* ---- gol ---- */
+function doGoal(m, team) {
+  m.score[team]++;
+  const scorer = m.pendingShot ? m.pendingShot.shooter : null;
+  const club = team === 0 ? m.home.club : m.away.club;
+  m.lastScorer = scorer;
+  if (scorer) say(m, 'goal', { p: scorer.name, t: (1 - team === 0 ? m.home : m.away).club.short });
+  else addEvent(m, 'GOOOL untuk ' + club.name + '!', 'goal');
+  m.phase = 'goal'; m.phaseT = 0; m.goalTeam = team;
+  m.crowd = 1; m.crowdJump = 1; m.cam.shake = 0.7;
+  m.goalBanner = { team, t: CONFIG.GOAL_CELEB };
+  AudioSys.goalHorn();
+  const gx = goalX(m, team);
+  burst(m, gx, 0, 90, ['#f5b301', '#ffffff', '#c8102e', '#38bdf8'], 6, 4);
+  m.pendingShot = null; m.pendingPass = null;
+}
+
+/* ---- bola keluar / gol ---- */
+function checkBallOut(m) {
+  const b = m.ball;
+  if (b.owner) return;
+  const gx1 = PITCH.x1, gx0 = PITCH.x0;
+  // gawang
+  if (b.x > gx1 || b.x < gx0) {
+    const attacking = b.x > gx1 ? 0 : 1; // tim yang menyerang ke sisi itu: 0 serang kanan
+    const attTeam = (b.x > gx1) ? (attackDir(m, 0) > 0 ? 0 : 1) : (attackDir(m, 0) > 0 ? 1 : 0);
+    if (Math.abs(b.y) < CONFIG.GOAL_W / 2 && b.z < 2.6) { doGoal(m, attTeam); return; }
+    // keluar lewat garis gawang
+    if (b.lastTouch === attTeam) startSetPiece(m, 'goalkick', 1 - attTeam, { x: b.x, y: b.y });
+    else startSetPiece(m, 'corner', attTeam, { x: b.x, y: b.y });
+    return;
+  }
+  // garis samping
+  if (b.y > PITCH.y1 || b.y < PITCH.y0) {
+    const team = 1 - b.lastTouch;
+    m.phase = 'throwin'; m.phaseT = 0;
+    const spot = { x: clamp(b.x, PITCH.x0 + 2, PITCH.x1 - 2), y: b.y > 0 ? PITCH.y1 : PITCH.y0 };
+    const taker = teamPlayers(m, team).filter(p => p.role !== 'GK').sort((a, c) => dist2(a.x, a.y, spot.x, spot.y) - dist2(c.x, c.y, spot.x, spot.y))[0];
+    if (taker) { taker.x = spot.x; taker.y = spot.y; }
+    m.ball.x = spot.x; m.ball.y = spot.y; m.ball.z = 0; m.ball.vx = 0; m.ball.vy = 0; m.ball.vz = 0;
+    m.setPiece = { type: 'throwin', team, taker, target: { x: spot.x, y: spot.y > 0 ? spot.y - 6 : spot.y + 6 }, power: 0.4, auto: 1.6 };
+    return;
+  }
+}
+
+/* ---- penguasaan bola ---- */
+function updatePossession(m, dt) {
+  const b = m.ball;
+  if (b.owner) { m.stats[b.owner.team].poss += dt; return; }
+  if (b.z > 1.3) return;
+  // pending pass: penerima yang dituju
+  if (m.pendingPass) {
+    const pp = m.pendingPass; pp.t -= dt;
+    const t = pp.target;
+    if (!t.red && !t.subbed && dist(t.x, t.y, b.x, b.y) < 1.8) {
+      if (pp.offside) { // offside!
+        m.stats[pp.team].offsides++;
+        say(m, 'offside', { p: t.name });
+        AudioSys.whistle(1);
+        startSetPiece(m, 'freekick', 1 - pp.team, { x: t.x, y: t.y });
+        m.pendingPass = null;
+        return;
+      }
+      m.stats[pp.team].passOk++;
+      gainPossession(m, t);
+      m.pendingPass = null;
+      return;
+    }
+    if (pp.t <= 0) m.pendingPass = null;
+  }
+  // siapa pun bisa merebut bola lepas — TAPI bukan tembakan keras (itu urusan penyelamatan kiper)
+  const ballSpeed = Math.hypot(b.vx, b.vy);
+  if (ballSpeed > 9) return;
+  let best = null, bd = 1.6;
+  for (const p of m.players) {
+    if (p.red || p.subbed || p.role === 'GK' && Math.abs(b.x - ownGoalX(m, p.team)) > 18) continue;
+    const d = dist(p.x, p.y, b.x, b.y);
+    if (d < bd) { bd = d; best = p; }
+  }
+  if (best) {
+    // operan yang sampai ke rekan lain tetap dihitung sukses; intersep lawan menggagalkan
+    if (m.pendingPass) {
+      if (best.team === m.pendingPass.team) m.stats[m.pendingPass.team].passOk++;
+      m.pendingPass = null;
+    }
+    gainPossession(m, best);
+  }
+}
+function gainPossession(m, p) {
+  m.ball.owner = p; p.hasBall = true; p.trapT = 0.4; p.holdT = 0;
+  if (p.team === m.userTeam && !m.attract) m.controlled = m.players.indexOf(p);
+}
+
+/* ---- pergantian ---- */
+function doSub(m, team, outIdx, benchIdx) {
+  if (m.subsUsed[team] >= 3) return false;
+  const side = team === 0 ? m.home : m.away;
+  const outP = m.players.find(p => p.team === team && p.idx === outIdx && !p.subbed && !p.red);
+  const inn = side.bench[benchIdx];
+  if (!outP || !inn) return false;
+  outP.subbed = true;
+  const np = makePlayer(team, outIdx, side.club, inn, side.formation, attackDir(m, team) > 0);
+  np.x = outP.x; np.y = outP.y;
+  m.players[m.players.indexOf(outP)] = np;
+  side.bench.splice(benchIdx, 1);
+  m.subsUsed[team]++;
+  say(m, 'sub', { t: side.club.short, out: outP.name, inn: inn.name });
+  return true;
+}
+
+/* ---- adu penalti (shootout) ---- */
+function startShootout(m, homeFirst) {
+  m.pens = { kicks: [], score: [0, 0], round: 1, turn: homeFirst ? 0 : 1, phase: 'aim', target: { x: 0, y: 0 }, power: 0, keeperSide: 0, done: false, winner: null };
+  m.phase = 'pens'; m.phaseT = 0;
+  setupPenKick(m);
+}
+function setupPenKick(m) {
+  const pn = m.pens;
+  const kickTeam = pn.turn;
+  const dir = attackDir(m, kickTeam);
+  const gx = goalX(m, kickTeam);
+  const taker = teamPlayers(m, kickTeam).filter(p => p.role === 'FW').sort((a, b) => b.sho - a.sho)[(pn.round - 1) % 3] || teamPlayers(m, kickTeam)[9];
+  taker.x = gx - dir * 11; taker.y = 0;
+  const gk = gkOf(m, 1 - kickTeam); gk.x = gx - dir * 0.8; gk.y = 0;
+  m.ball.owner = null; m.ball.x = taker.x; m.ball.y = taker.y; m.ball.z = 0; m.ball.vx = 0; m.ball.vy = 0; m.ball.vz = 0;
+  pn.taker = taker; pn.gk = gk; pn.target = { x: gx, y: (m.rnd() - 0.5) * 4 };
+  pn.power = 0; pn.phase = 'aim'; pn.phaseT = 0; pn.keeperSide = 0;
+  m.setPiece = null;
+}
+function resolvePenKick(m) {
+  const pn = m.pens;
+  const kickTeam = pn.turn;
+  const gkSkill = pn.gk.def / 100;
+  let save = false;
+  if (kickTeam === m.userTeam && !m.attract) {
+    // user menendang: kiper AI menebak
+    const guess = m.rnd();
+    const targetSide = pn.target.y > 1 ? 1 : pn.target.y < -1 ? -1 : 0;
+    save = guess < (0.3 + gkSkill * 0.25) && (targetSide === 0 || m.rnd() < 0.6);
+  } else if (kickTeam !== m.userTeam) {
+    // AI menendang vs kiper user: user pilih sisi dengan panah + Z
+    const aiSide = m.rnd() < 0.5 ? -1 : 1;
+    const aiY = aiSide * (2 + m.rnd() * 1.2);
+    pn.target = { x: goalX(m, kickTeam), y: aiY };
+    const userSide = pn.keeperSide;
+    save = userSide === aiSide && m.rnd() < (0.45 + (pn.gk.def / 100) * 0.3);
+    if (!save && m.rnd() < 0.12) { pn.kicks.push({ team: kickTeam, scored: false, note: 'melebar' }); afterPenKick(m, false); return; }
+  }
+  const scored = !save;
+  pn.kicks.push({ team: kickTeam, scored });
+  if (scored) { pn.score[kickTeam]++; AudioSys.goalHorn(); burst(m, goalX(m, kickTeam), 0, 40, ['#f5b301', '#ffffff'], 5, 3); }
+  else { AudioSys.saveSnd(); }
+  afterPenKick(m, scored);
+}
+function afterPenKick(m, scored) {
+  const pn = m.pens;
+  pn.turn = 1 - pn.turn;
+  if (pn.turn === 0) pn.round++;
+  // cek selesai: 5 ronde, atau sudden death
+  const k0 = pn.kicks.filter(k => k.team === 0).length, k1 = pn.kicks.filter(k => k.team === 1).length;
+  const s0 = pn.score[0], s1 = pn.score[1];
+  let done = false, winner = null;
+  if (pn.round > 5) {
+    if (k0 === k1 && s0 !== s1) { done = true; winner = s0 > s1 ? 0 : 1; }
+    else if (k0 === k1 && s0 === s1) { /* lanjut sudden death */ }
+  } else {
+    if (k0 >= 3 && s0 > s1 + (5 - k1)) { done = true; winner = 0; }
+    if (k1 >= 3 && s1 > s0 + (5 - k0)) { done = true; winner = 1; }
+    if (k0 === 5 && k1 === 5) { if (s0 !== s1) { done = true; winner = s0 > s1 ? 0 : 1; } }
+  }
+  if (done) {
+    pn.done = true; pn.winner = winner; m.winner = winner;
+    m.phase = 'fulltime'; m.phaseT = 0; m.ended = true;
+    computeMotm(m);
+    return;
+  }
+  setupPenKick(m); // sinkron: sim headless tidak bisa menunggu setTimeout
+}
+
+/* ---- MOTM ---- */
+function computeMotm(m) {
+  let best = null, bs = -1;
+  for (const p of m.players) {
+    if (p.red) continue;
+    const goals = m.events.filter(e => e.text.includes(p.name) && e.kind === 'goal').length;
+    const s = goals * 3 + (p.role === 'GK' ? m.stats[p.team].onTarget * 0.2 : 0) + p.pac / 50;
+    if (s > bs) { bs = s; best = p; }
+  }
+  m.motm = best;
+}
+
+/* ---- loop utama laga ---- */
+function stepMatch(m, dt) {
+  dt *= m.speed;
+  if (m.paused) return;
+  m.phaseT += dt;
+  if (m.passCd) { m.passCd[0] = Math.max(0, m.passCd[0] - dt); m.passCd[1] = Math.max(0, m.passCd[1] - dt); }
+  // jam berjalan hanya saat play / set piece singkat
+  if (m.phase === 'play' || m.phase === 'throwin' || m.phase === 'corner' || m.phase === 'goalkick' || m.phase === 'freekick' || m.phase === 'penalty') {
+    m.clock += dt * CONFIG.MATCH_MIN_PER_SEC;
+  }
+  if (m.commentaryT > 0) m.commentaryT -= dt;
+  if (m.crowdJump > 0) m.crowdJump = Math.max(0, m.crowdJump - dt * 0.4);
+  if (m.cam.shake > 0) m.cam.shake = Math.max(0, m.cam.shake - dt * 1.4);
+  m.goalBanner = m.goalBanner && m.goalBanner.t > 0 ? { team: m.goalBanner.team, t: m.goalBanner.t - dt } : null;
+  // partikel
+  for (let i = m.particles.length - 1; i >= 0; i--) {
+    const pt = m.particles[i];
+    pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 3 * dt; pt.life -= dt;
+    if (pt.life <= 0) m.particles.splice(i, 1);
+  }
+  switch (m.phase) {
+    case 'kickoff':
+      if (m.phaseT > 0.9) { m.phase = 'play'; m.phaseT = 0; if (!m.kickoffDone) { m.kickoffDone = true; say(m, 'kickoff', { h: m.home.club.name, a: m.away.club.name }); AudioSys.whistle(1); } }
+      break;
+    case 'play': updatePlay(m, dt); break;
+    case 'throwin': case 'corner': case 'goalkick': case 'freekick': case 'penalty':
+      updateSetPiece(m, dt); updatePlayersIdle(m, dt); break;
+    case 'goal':
+      updatePlayersIdle(m, dt);
+      if (m.phaseT > CONFIG.GOAL_CELEB) { resetKickoff(m, 1 - (m.goalTeam != null ? m.goalTeam : 0)); }
+      break;
+    case 'halftime':
+      if (m.phaseT > 4) { if (m.half === 1) m.half = 2; resetKickoff(m, 1 - m.kickoffTeam); }
+      break;
+    case 'train':
+      updateTrain(m, dt);
+      break;
+    case 'pens': updatePens(m, dt); break;
+    case 'fulltime': break;
+  }
+  // batas waktu
+  if (m.phase === 'play' || m.phase === 'kickoff') {
+    if (m.half === 1 && m.clock >= CONFIG.HALF_MIN) {
+      m.phase = 'halftime'; m.phaseT = 0; say(m, 'half', {}); AudioSys.whistle(2);
+    } else if (m.half === 2 && m.clock >= CONFIG.HALF_MIN * 2) {
+      endRegulation(m);
+    } else if (m.half === 3 && m.clock >= CONFIG.HALF_MIN * 2 + CONFIG.ET_MIN) {
+      m.phase = 'halftime'; m.phaseT = 0; m.half = 4; say(m, 'half', {}); AudioSys.whistle(2);
+    } else if (m.half === 4 && m.clock >= CONFIG.HALF_MIN * 2 + CONFIG.ET_MIN * 2) {
+      endRegulation(m);
+    }
+  }
+  // kamera mengikuti bola, dijepit supaya lapangan tidak keluar layar
+  const viewW = 1280 / (720 / 62) * (1 / (m.cam.zoom || 1));
+  const viewH = 62 / (m.cam.zoom || 1);
+  const cx = Math.max(0, 52.5 - viewW / 2 + 6), cy = Math.max(0, 34 - viewH / 2 + 6);
+  const tx = clamp(m.ball.x, -cx, cx), ty = clamp(m.ball.y, -cy, cy);
+  m.cam.x = lerp(m.cam.x, tx, 1 - Math.pow(0.001, dt));
+  m.cam.y = lerp(m.cam.y, ty, 1 - Math.pow(0.001, dt));
+}
+function updatePlayersIdle(m, dt) {
+  for (const p of m.players) { if (!p.red && !p.subbed) { p.x += p.vx * dt * 0.2; p.y += p.vy * dt * 0.2; } }
+  updateBall(m, dt);
+}
+function updatePlay(m, dt) {
+  const b = m.ball;
+  // kontrol user / AI pembawa bola
+  for (const p of m.players) {
+    if (p.red || p.subbed) continue;
+    if (p.trapT > 0) p.trapT -= dt;
+    if (p.dive) { p.dive.t -= dt; if (p.dive.t <= 0) p.dive = null; }
+    if (!m.attract && p.team === m.userTeam && m.players[m.controlled] === p) continue; // dikontrol user
+    if (b.owner === p) {
+      if (p.team === m.userTeam && !m.attract) { /* dikontrol user di bawah */ }
+      else aiDecideCarrier(m, p, dt);
+    } else if (p.role === 'GK') aiGoalkeeper(m, p, dt);
+    else aiOffBall(m, p, dt);
+    // stamina regen pasif
+    if (!p.sprinting) p.stamina = Math.min(100, p.stamina + CONFIG.STAMINA_REGEN * 0.5 * dt);
+  }
+  // kontrol user
+  if (!m.attract) userControl(m, dt);
+  else {
+    // attract: AI mengontrol tim user juga (untuk screenshot ?shot=play)
+    const cp = m.players[m.controlled];
+    if (cp && b.owner === cp) aiDecideCarrier(m, cp, dt);
+  }
+  // tekel AI: bek terdekat mencoba merebut (di mode attract, tim user juga ditekel AI)
+  for (const p of m.players) {
+    if (p.red || p.subbed || p.role === 'GK') continue;
+    if (p.tackleCd > 0) p.tackleCd -= dt;
+    if (b.owner && b.owner.team !== p.team && (p.team !== m.userTeam || m.attract)) {
+      const d = dist(p.x, p.y, b.owner.x, b.owner.y);
+      if (d < CONFIG.TACKLE_RANGE && p.tackleCd <= 0 && b.owner.trapT <= 0) tryTackle(m, p, b.owner);
+    }
+  }
+  updateBall(m, dt);
+  updatePossession(m, dt);
+  // pendingShot: putuskan hasil bila bola melewati garis / berhenti
+  if (m.pendingShot && !m.pendingShot.decided) {
+    const sh = m.pendingShot;
+    if (Math.abs(b.x) > PITCH.x1 + 2 || Math.hypot(b.vx, b.vy) < 1) sh.decided = true;
+  }
+  checkBallOut(m);
+  // ganti pemain otomatis bila penguasaan berpindah ke tim user
+  if (b.owner && b.owner.team === m.userTeam && !m.attract) {
+    const cur = m.players[m.controlled];
+    if (cur !== b.owner && dist(cur.x, cur.y, b.x, b.y) > 14) m.controlled = m.players.indexOf(b.owner);
+  }
+  // crowd
+  const excite = b.owner ? 0.22 : 0.14;
+  AudioSys.setCrowd(m.crowdJump > 0 ? 0.5 : excite);
+}
+function endRegulation(m) {
+  const draw = m.score[0] === m.score[1];
+  if (m.mode === 'cup' && draw && m.half === 2) {
+    // babak tambahan
+    m.half = 3; m.clock = CONFIG.HALF_MIN * 2;
+    addEvent(m, 'Babak tambahan dimulai — 2x15 menit!', 'info');
+    AudioSys.whistle(2);
+    resetKickoff(m, m.kickoffTeam);
+    return;
+  }
+  if (draw && m.half === 4) { startShootout(m, true); return; }
+  m.phase = 'fulltime'; m.phaseT = 0; m.ended = true;
+  m.winner = m.score[0] === m.score[1] ? null : (m.score[0] > m.score[1] ? 0 : 1);
+  say(m, 'full', {});
+  AudioSys.whistle(3);
+  computeMotm(m);
+}
+function updatePens(m, dt) {
+  const pn = m.pens; if (!pn || pn.done) return;
+  if (pn.phase === 'wait') return;
+  const kickTeam = pn.turn;
+  const isUserKick = kickTeam === m.userTeam && !m.attract;
+  if (pn.phase === 'aim') {
+    if (isUserKick) {
+      const ax = Input.axis();
+      pn.target.y = clamp(pn.target.y + ax.y * 10 * dt, -3.4, 3.4);
+      if (Input.keys['z']) pn.power = clamp(pn.power + dt * 1.3, 0, 1);
+      else if (pn.power > 0.05 || Input.wasPressed('x')) {
+        shootBall(m, pn.taker, goalX(m, kickTeam), pn.target.y, 0.4 + pn.power * 0.6);
+        pn.phase = 'fly'; pn.phaseT = 0; pn.power = 0;
+      }
+    } else if (kickTeam !== m.userTeam) {
+      // AI menendang: user memilih sisi kiper
+      const ax = Input.axis();
+      if (ax.x < -0.3) pn.keeperSide = -1; else if (ax.x > 0.3) pn.keeperSide = 1; else pn.keeperSide = 0;
+      pn.phaseT += dt;
+      if (pn.phaseT > 1.2) {
+        shootBall(m, pn.taker, goalX(m, kickTeam), (m.rnd() < 0.5 ? -1 : 1) * (2 + m.rnd()), 0.8);
+        pn.phase = 'fly'; pn.phaseT = 0;
+      }
+    } else {
+      pn.phaseT += dt;
+      if (pn.phaseT > 1.0) { shootBall(m, pn.taker, goalX(m, kickTeam), (m.rnd() - 0.5) * 6, 0.8); pn.phase = 'fly'; pn.phaseT = 0; }
+    }
+  } else if (pn.phase === 'fly') {
+    updateBall(m, dt);
+    if (pn.phaseT > 0.9 || Math.abs(m.ball.x) > PITCH.x1 + 1) { resolvePenKick(m); }
+    pn.phaseT += dt;
+  }
+}
+
+/* ---------------- Render ---------------- */
+const Renderer = {
+  canvas: null, ctx: null, W: 1280, H: 720, dpr: 1,
+  pitchCv: null, crowdDots: [],
+  init(canvas) {
+    this.canvas = canvas; this.ctx = canvas.getContext('2d');
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+    this.buildPitch();
+    // penonton: titik-titik warna-warni di tribun
+    const rnd = mulberry32(777);
+    for (let i = 0; i < 900; i++) {
+      this.crowdDots.push({ x: rnd(), y: rnd(), c: pick(['#f87171', '#fbbf24', '#60a5fa', '#f8fafc', '#34d399', '#f472b6'], rnd), ph: rnd() * 6.28, sp: 1 + rnd() * 2 });
+    }
+  },
+  resize() {
+    this.dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.W = this.canvas.clientWidth || window.innerWidth;
+    this.H = this.canvas.clientHeight || window.innerHeight;
+    this.canvas.width = Math.floor(this.W * this.dpr);
+    this.canvas.height = Math.floor(this.H * this.dpr);
+  },
+  buildPitch() {
+    const c = document.createElement('canvas'); c.width = 1400; c.height = 920;
+    const g = c.getContext('2d');
+    const sx = c.width / 122, sy = c.height / 84; // dunia + margin tribun
+    const X = wx => (wx + 61) * sx, Y = wy => (wy + 42) * sy;
+    // tribun di margin luar lapangan (gelap + titik penonton)
+    g.fillStyle = '#0a1428'; g.fillRect(0, 0, c.width, c.height);
+    const crnd = mulberry32(4242);
+    for (let i = 0; i < 2600; i++) {
+      const x = crnd() * c.width, y = crnd() * c.height;
+      if (x > X(PITCH.x0) - 4 && x < X(PITCH.x1) + 4 && y > Y(PITCH.y0) - 4 && y < Y(PITCH.y1) + 4) continue;
+      g.fillStyle = ['#f87171', '#fbbf24', '#60a5fa', '#f8fafc', '#34d399', '#f472b6'][Math.floor(crnd() * 6)];
+      g.globalAlpha = 0.55 + crnd() * 0.45;
+      g.fillRect(x, y, 3, 3);
+    }
+    g.globalAlpha = 1;
+    // rumput: strip vertikal
+    for (let i = 0; i < 14; i++) {
+      g.fillStyle = i % 2 ? '#2f8f3e' : '#2a7d38';
+      g.fillRect(X(PITCH.x0) + i * (105 / 14) * sx, Y(PITCH.y0), (105 / 14) * sx + 1, 68 * sy);
+    }
+    // garis lapangan
+    g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 2.5; g.fillStyle = 'rgba(255,255,255,0.9)';
+    g.strokeRect(X(PITCH.x0), Y(PITCH.y0), 105 * sx, 68 * sy);
+    g.beginPath(); g.moveTo(X(0), Y(PITCH.y0)); g.lineTo(X(0), Y(PITCH.y1)); g.stroke();
+    g.beginPath(); g.arc(X(0), Y(0), 9.15 * sx, 0, 6.283); g.stroke();
+    g.beginPath(); g.arc(X(0), Y(0), 2, 0, 6.283); g.fill();
+    for (const s of [1, -1]) {
+      const gx = s > 0 ? PITCH.x1 : PITCH.x0;
+      // kotak penalti 16.5 x 40.32
+      g.strokeRect(X(Math.min(gx, gx - s * 16.5)), Y(-20.16), 16.5 * sx, 40.32 * sy);
+      // kotak gawang 5.5 x 18.32
+      g.strokeRect(X(Math.min(gx, gx - s * 5.5)), Y(-9.16), 5.5 * sx, 18.32 * sy);
+      // titik penalti
+      g.beginPath(); g.arc(X(gx - s * 11), Y(0), 2.5, 0, 6.283); g.fill();
+      // busur penalti
+      g.beginPath(); g.arc(X(gx - s * 11), Y(0), 9.15 * sx, s > 0 ? Math.PI * 0.72 : -Math.PI * 0.28, s > 0 ? Math.PI * 1.28 : Math.PI * 0.28); g.stroke();
+      // sudut
+      g.beginPath(); g.arc(X(gx), Y(PITCH.y0), 1 * sx, 0, 6.283); g.stroke();
+      g.beginPath(); g.arc(X(gx), Y(PITCH.y1), 1 * sx, 0, 6.283); g.stroke();
+    }
+    this.pitchCv = c;
+  },
+  worldToScreen(m, wx, wy) {
+    const zoom = (this.H / 62) * (m ? m.cam.zoom : 1); // zoom jauh: hampir seluruh lapangan terlihat
+    const cx = m ? m.cam.x : 0, cy = m ? m.cam.y : 0;
+    const shx = (Math.random() - 0.5) * (m && m.cam.shake ? m.cam.shake * 8 : 0);
+    const shy = (Math.random() - 0.5) * (m && m.cam.shake ? m.cam.shake * 8 : 0);
+    return { x: this.W / 2 + (wx - cx) * zoom + shx, y: this.H / 2 + (wy - cy) * zoom + shy, z: zoom };
+  },
+  draw(m, time) {
+    const ctx = this.ctx, W = this.W, H = this.H;
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    // langit malam + tribun
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#050b1d'); sky.addColorStop(0.45, '#0a1a33'); sky.addColorStop(1, '#0d2242');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    // kerucut lampu sorot
+    for (const fx of [W * 0.12, W * 0.88]) {
+      const lg = ctx.createRadialGradient(fx, 0, 10, fx, H * 0.4, H * 0.9);
+      lg.addColorStop(0, 'rgba(255,244,200,0.20)'); lg.addColorStop(1, 'rgba(255,244,200,0)');
+      ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
+    }
+    // lapangan (tribun + penonton sudah digambar di dalam pitch canvas)
+    const zoom = (H / 62) * (m ? m.cam.zoom : 1);
+    const ox = W / 2 - (m ? m.cam.x : 0) * zoom, oy = H / 2 - (m ? m.cam.y : 0) * zoom;
+    const pw = 122 * zoom, ph = 84 * zoom;
+    ctx.drawImage(this.pitchCv, ox - 61 * zoom, oy - 42 * zoom, pw, ph);
+    if (Game.rain) this.drawRain(time);
+    if (!m) return;
+    // garis offside (saat bola dimainkan ke depan)
+    if (m.pendingPass && m.pendingPass.offside) {
+      const foes = teamPlayers(m, 1 - m.pendingPass.team).slice().sort((a, b) => (b.x * attackDir(m, m.pendingPass.team)) - (a.x * attackDir(m, m.pendingPass.team)));
+      const sl = foes[1] ? foes[1].x : 0;
+      const a = this.worldToScreen(m, sl, PITCH.y0), b = this.worldToScreen(m, sl, PITCH.y1);
+      ctx.strokeStyle = 'rgba(239,68,68,0.85)'; ctx.lineWidth = 2; ctx.setLineDash([8, 6]);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]);
+    }
+    // gawang (jaring)
+    for (const s of [1, -1]) {
+      const gx = s > 0 ? PITCH.x1 : PITCH.x0;
+      const g1 = this.worldToScreen(m, gx, -CONFIG.GOAL_W / 2), g2 = this.worldToScreen(m, gx, CONFIG.GOAL_W / 2);
+      const depth = 2.2 * zoom * s;
+      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(g1.x, g1.y); ctx.lineTo(g1.x + depth, g1.y - 4); ctx.lineTo(g2.x + depth, g2.y - 4); ctx.lineTo(g2.x, g2.y); ctx.stroke();
+      ctx.strokeStyle = 'rgba(226,232,240,0.35)'; ctx.lineWidth = 1;
+      for (let i = 1; i < 6; i++) { ctx.beginPath(); ctx.moveTo(g1.x + depth * i / 6, g1.y - 4 * i / 6); ctx.lineTo(g2.x + depth * i / 6, g2.y - 4 * i / 6); ctx.stroke(); }
+    }
+    // target set piece / latihan
+    if (m.setPiece && (m.setPiece.type === 'corner' || m.setPiece.type === 'freekick' || m.setPiece.type === 'penalty' || m.setPiece.type === 'train')) {
+      const t = this.worldToScreen(m, m.setPiece.target.x, m.setPiece.target.y);
+      ctx.strokeStyle = '#f5b301'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(t.x, t.y, 12 + Math.sin(time * 6) * 3, 0, 6.283); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(t.x - 18, t.y); ctx.lineTo(t.x + 18, t.y); ctx.moveTo(t.x, t.y - 18); ctx.lineTo(t.x, t.y + 18); ctx.stroke();
+    }
+    // pemain (urut y supaya yang bawah menimpa)
+    const sorted = m.players.slice().sort((a, b) => a.y - b.y);
+    for (const p of sorted) this.drawPlayer(m, p, time);
+    // bola
+    this.drawBall(m, time);
+    // partikel
+    for (const pt of m.particles) {
+      const s = this.worldToScreen(m, pt.x, pt.y);
+      ctx.globalAlpha = clamp(pt.life / pt.max, 0, 1);
+      ctx.fillStyle = pt.color;
+      ctx.fillRect(s.x - pt.size / 2, s.y - pt.size / 2, pt.size, pt.size);
+    }
+    ctx.globalAlpha = 1;
+    this.drawHUD(m, time);
+    if (m.goalBanner && m.goalBanner.t > 0) this.drawGoalBanner(m);
+    if (m.phase === 'halftime') this.drawCenterText('BABAK PERTAMA USAI', 'Istirahat — kedua tim ke ruang ganti');
+    if (m.phase === 'pens') this.drawPensOverlay(m);
+    if (m.paused) this.drawCenterText('JEDA', 'Tekan P untuk lanjut');
+  },
+  drawRain(time) {
+    const ctx = this.ctx;
+    ctx.strokeStyle = 'rgba(180,200,255,0.25)'; ctx.lineWidth = 1;
+    for (let i = 0; i < 90; i++) {
+      const x = (i * 137.5 + time * 300) % this.W, y = (i * 89.3 + time * 520) % this.H;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 4, y + 14); ctx.stroke();
+    }
+  },
+  drawPlayer(m, p, time) {
+    const ctx = this.ctx;
+    if (p.red || p.subbed) return;
+    const s = this.worldToScreen(m, p.x, p.y);
+    const club = p.team === 0 ? m.home.club : m.away.club;
+    const r = Math.max(7, CONFIG.PLAYER_R * s.z * 0.9);
+    // bayangan
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath(); ctx.ellipse(s.x, s.y + r * 0.55, r * 1.05, r * 0.42, 0, 0, 6.283); ctx.fill();
+    // ring stamina (di bawah pemain aktif)
+    const isControlled = !m.attract && m.players[m.controlled] === p;
+    if (isControlled) {
+      ctx.strokeStyle = '#f5b301'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(s.x, s.y, r + 5, 0, 6.283); ctx.stroke();
+      // stamina bar kecil
+      ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(s.x - 14, s.y + r + 5, 28, 4);
+      ctx.fillStyle = p.stamina > 40 ? '#22c55e' : '#ef4444';
+      ctx.fillRect(s.x - 14, s.y + r + 5, 28 * (p.stamina / 100), 4);
+      // nama
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 11px Segoe UI, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(p.name.split(' ')[0] + ' ' + p.num, s.x, s.y - r - 12);
+    }
+    // badan: lingkaran kit + arah
+    const bob = p.speedNow > 0.5 ? Math.sin(p.runPhase) * r * 0.12 : 0;
+    ctx.fillStyle = club.color;
+    ctx.beginPath(); ctx.arc(s.x, s.y + bob * 0.4, r, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 1.5; ctx.stroke();
+    // garis kit (warna kedua)
+    ctx.strokeStyle = club.color2; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(s.x, s.y + bob * 0.4, r * 0.62, 0, 6.283); ctx.stroke();
+    // nomor punggung
+    ctx.fillStyle = '#fff'; ctx.font = 'bold ' + Math.max(9, r * 0.9) + 'px Segoe UI, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(p.num), s.x, s.y + bob * 0.4 + 0.5);
+    ctx.textBaseline = 'alphabetic';
+    // indikator arah lari
+    if (p.speedNow > 1) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(s.x + Math.cos(p.dir) * r, s.y + Math.sin(p.dir) * r);
+      ctx.lineTo(s.x + Math.cos(p.dir) * (r + 7), s.y + Math.sin(p.dir) * (r + 7)); ctx.stroke();
+    }
+    // kiper: sarung berbeda (kuning)
+    if (p.role === 'GK') {
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath(); ctx.arc(s.x, s.y + bob * 0.4, r * 0.55, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#111';
+      ctx.fillText('GK', s.x, s.y + bob * 0.4 + 0.5);
+    }
+    // kartu kuning di atas kepala
+    if (p.yellow > 0) { ctx.fillStyle = '#facc15'; ctx.fillRect(s.x + r * 0.7, s.y - r - 8, 6, 8); }
+  },
+  drawBall(m, time) {
+    const ctx = this.ctx;
+    const b = m.ball;
+    const s = this.worldToScreen(m, b.x, b.y);
+    const zH = (b.z || 0) * s.z * 0.9;
+    // bayangan (mengecil saat bola naik)
+    const shScale = clamp(1 - (b.z || 0) * 0.06, 0.4, 1);
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    ctx.beginPath(); ctx.ellipse(s.x, s.y + 4, 7 * shScale, 3 * shScale, 0, 0, 6.283); ctx.fill();
+    // jejak
+    if (Math.hypot(b.vx, b.vy) > 12) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(s.x, s.y - zH);
+      ctx.lineTo(s.x - b.vx * 0.03, s.y - zH - b.vy * 0.03); ctx.stroke();
+    }
+    const r = Math.max(6.5, CONFIG.BALL_R * s.z * 1.35);
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath(); ctx.arc(s.x, s.y - zH, r, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath(); ctx.arc(s.x, s.y - zH, r * 0.32, 0, 6.283); ctx.fill();
+  },
+  drawHUD(m, time) {
+    const ctx = this.ctx, W = this.W;
+    // ---- scoreboard atas-tengah ----
+    const hw = 300, hx = W / 2 - hw / 2, hy = 10;
+    ctx.fillStyle = 'rgba(8,15,30,0.88)';
+    roundRect(ctx, hx, hy, hw, 54, 10); ctx.fill();
+    ctx.strokeStyle = '#2b3c5e'; ctx.lineWidth = 1; roundRect(ctx, hx, hy, hw, 54, 10); ctx.stroke();
+    const hc = m.home.club, ac = m.away.club;
+    ctx.fillStyle = hc.color; ctx.fillRect(hx + 8, hy + 8, 14, 14);
+    ctx.fillStyle = ac.color; ctx.fillRect(hx + hw - 22, hy + 8, 14, 14);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 15px Segoe UI, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(hc.short, hx + 52, hy + 20);
+    ctx.fillText(ac.short, hx + hw - 52, hy + 20);
+    ctx.font = '900 22px Segoe UI, sans-serif';
+    ctx.fillText(m.score[0] + ' - ' + m.score[1], W / 2, hy + 24);
+    ctx.font = 'bold 12px Segoe UI, sans-serif'; ctx.fillStyle = '#f5b301';
+    const halfLabel = m.mode === 'pens' ? 'ADU PENALTI' : m.half === 1 ? 'BABAK 1' : m.half === 2 ? 'BABAK 2' : m.half === 3 ? 'ET 1' : m.half === 4 ? 'ET 2' : '';
+    const clockTxt = m.mode === 'pens' ? 'Ronde ' + (m.penRound || 1) : fmtClock(m.clock);
+    ctx.fillText(clockTxt + '  ' + halfLabel, W / 2, hy + 44);
+    // ---- penguasaan bola ----
+    const tot = m.stats[0].poss + m.stats[1].poss || 1;
+    const pw = 150, px = W / 2 - pw / 2, py = hy + 62;
+    ctx.fillStyle = 'rgba(8,15,30,0.8)'; roundRect(ctx, px - 4, py - 2, pw + 8, 14, 7); ctx.fill();
+    ctx.fillStyle = hc.color; ctx.fillRect(px, py, pw * (m.stats[0].poss / tot), 10);
+    ctx.fillStyle = ac.color; ctx.fillRect(px + pw * (m.stats[0].poss / tot), py, pw * (m.stats[1].poss / tot), 10);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 10px Segoe UI, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(Math.round(m.stats[0].poss / tot * 100) + '%  :  ' + Math.round(m.stats[1].poss / tot * 100) + '%', W / 2, py + 9);
+    // ---- crowd meter kanan ----
+    const cx0 = W - 170, cy0 = 12;
+    ctx.fillStyle = 'rgba(8,15,30,0.85)'; roundRect(ctx, cx0, cy0, 158, 46, 9); ctx.fill();
+    ctx.fillStyle = '#9fb0d0'; ctx.font = 'bold 11px Segoe UI, sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText('SUPPORTER', cx0 + 10, cy0 + 16);
+    const cw = 138 * clamp(0.25 + m.crowd * 0.6 + m.crowdJump * 0.4, 0, 1);
+    ctx.fillStyle = m.crowdJump > 0 ? '#f5b301' : '#22c55e';
+    ctx.fillRect(cx0 + 10, cy0 + 24, cw, 8);
+    // ---- feed event kiri ----
+    ctx.textAlign = 'left';
+    m.feed.forEach((f, i) => {
+      const fy = 76 + i * 20;
+      ctx.fillStyle = 'rgba(8,15,30,0.75)'; roundRect(ctx, 10, fy - 13, 320, 17, 5); ctx.fill();
+      ctx.fillStyle = '#f5b301'; ctx.font = 'bold 11px Segoe UI, sans-serif';
+      ctx.fillText(fmtClock(f.min), 16, fy);
+      ctx.fillStyle = '#dbeafe'; ctx.font = '11px Segoe UI, sans-serif';
+      ctx.fillText(f.text.slice(0, 46), 62, fy);
+    });
+    // ---- komentator bawah ----
+    if (m.commentaryT > 0) {
+      ctx.fillStyle = 'rgba(8,15,30,0.85)'; roundRect(ctx, W / 2 - 320, this.H - 66, 640, 26, 8); ctx.fill();
+      ctx.fillStyle = '#f5b301'; ctx.font = 'bold 13px Segoe UI, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('🎙 ' + m.commentary.slice(0, 80), W / 2, this.H - 48);
+    }
+    // ---- hint kontrol ----
+    ctx.fillStyle = 'rgba(8,15,30,0.6)'; roundRect(ctx, 10, this.H - 30, 430, 20, 6); ctx.fill();
+    ctx.fillStyle = '#9fb0d0'; ctx.font = '11px Segoe UI, sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText('WASD gerak · X operan · C terobosan · Z tembak (tahan) · V lob · S tekel · P jeda · T taktik', 16, this.H - 16);
+    // ---- power bar tembakan ----
+    if (m.shotPower > 0) {
+      const bw = 200, bx = W / 2 - bw / 2, by = this.H - 110;
+      ctx.fillStyle = 'rgba(8,15,30,0.85)'; roundRect(ctx, bx - 6, by - 6, bw + 12, 22, 8); ctx.fill();
+      ctx.fillStyle = '#334155'; ctx.fillRect(bx, by, bw, 10);
+      ctx.fillStyle = m.shotPower > 0.8 ? '#ef4444' : '#f5b301';
+      ctx.fillRect(bx, by, bw * m.shotPower, 10);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 11px Segoe UI, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('POWER TEMBAKAN', W / 2, by - 8);
+    }
+    // ---- power bar set piece ----
+    if (m.setPiece && m.setPiece.power > 0) {
+      const bw = 200, bx = W / 2 - bw / 2, by = this.H - 110;
+      ctx.fillStyle = 'rgba(8,15,30,0.85)'; roundRect(ctx, bx - 6, by - 6, bw + 12, 22, 8); ctx.fill();
+      ctx.fillStyle = '#f5b301'; ctx.fillRect(bx, by, bw * m.setPiece.power, 10);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 11px Segoe UI, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('POWER ' + (m.setPiece.type || '').toUpperCase(), W / 2, by - 8);
+    }
+    this.drawMinimap(m);
+    // statistik singkat bawah-kanan
+    const s0 = m.stats[0], s1 = m.stats[1];
+    ctx.fillStyle = 'rgba(8,15,30,0.8)'; roundRect(ctx, W - 218, this.H - 108, 206, 96, 9); ctx.fill();
+    ctx.fillStyle = '#f5b301'; ctx.font = 'bold 11px Segoe UI, sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText('STATISTIK', W - 206, this.H - 92);
+    ctx.fillStyle = '#dbeafe'; ctx.font = '11px Segoe UI, sans-serif';
+    const rows = [
+      ['Tembakan', s0.shots, s1.shots], ['Tepat sasaran', s0.onTarget, s1.onTarget],
+      ['Operan sukses', s0.passOk + '/' + s0.passes, s1.passOk + '/' + s1.passes],
+      ['Tekel', s0.tackles, s1.tackles], ['Pelanggaran', s0.fouls, s1.fouls], ['Pojok', s0.corners, s1.corners],
+    ];
+    rows.forEach((r, i) => {
+      ctx.fillText(r[0], W - 206, this.H - 76 + i * 13);
+      ctx.textAlign = 'right'; ctx.fillText(String(r[1]), W - 56, this.H - 76 + i * 13);
+      ctx.fillText(String(r[2]), W - 20, this.H - 76 + i * 13); ctx.textAlign = 'left';
+    });
+  },
+  drawMinimap(m) {
+    const ctx = this.ctx;
+    const mw = 150, mh = 96, mx = this.W - mw - 14, my = this.H - mh - 122;
+    ctx.fillStyle = 'rgba(8,15,30,0.85)'; roundRect(ctx, mx - 5, my - 5, mw + 10, mh + 10, 8); ctx.fill();
+    ctx.fillStyle = '#1d5c2a'; ctx.fillRect(mx, my, mw, mh);
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1;
+    ctx.strokeRect(mx, my, mw, mh);
+    ctx.beginPath(); ctx.moveTo(mx + mw / 2, my); ctx.lineTo(mx + mw / 2, my + mh); ctx.stroke();
+    ctx.beginPath(); ctx.arc(mx + mw / 2, my + mh / 2, 9, 0, 6.283); ctx.stroke();
+    const px = x => mx + (x + 52.5) / 105 * mw, py = y => my + (y + 34) / 68 * mh;
+    for (const p of m.players) {
+      if (p.red || p.subbed) continue;
+      ctx.fillStyle = p.team === 0 ? m.home.club.color : m.away.club.color;
+      ctx.beginPath(); ctx.arc(px(p.x), py(p.y), p.team === m.userTeam && m.players[m.controlled] === p ? 4 : 2.6, 0, 6.283); ctx.fill();
+    }
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(px(m.ball.x), py(m.ball.y), 3.2, 0, 6.283); ctx.fill();
+    // kamera viewport
+    ctx.strokeStyle = 'rgba(245,179,1,0.8)';
+    const vw = (this.W / ((this.H / 52) * m.cam.zoom)) / 105 * mw;
+    ctx.strokeRect(px(m.cam.x) - vw / 2, my, vw, mh);
+  },
+  drawGoalBanner(m) {
+    const ctx = this.ctx, W = this.W;
+    const t = m.goalBanner.t, a = clamp(t / 0.5, 0, 1);
+    ctx.globalAlpha = a;
+    const club = m.goalTeam === 0 ? m.home.club : m.away.club;
+    ctx.fillStyle = 'rgba(8,15,30,0.55)'; ctx.fillRect(0, this.H * 0.3, W, 110);
+    ctx.fillStyle = '#f5b301'; ctx.font = '900 64px Segoe UI, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('GOOOL!', W / 2, this.H * 0.3 + 68);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 20px Segoe UI, sans-serif';
+    ctx.fillText((m.lastScorer ? m.lastScorer.name + ' — ' : '') + club.name + '  ' + m.score[0] + ' - ' + m.score[1], W / 2, this.H * 0.3 + 96);
+    ctx.globalAlpha = 1;
+  },
+  drawCenterText(title, sub) {
+    const ctx = this.ctx, W = this.W;
+    ctx.fillStyle = 'rgba(8,15,30,0.7)'; ctx.fillRect(0, this.H * 0.38, W, 90);
+    ctx.fillStyle = '#f5b301'; ctx.font = '900 40px Segoe UI, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(title, W / 2, this.H * 0.38 + 48);
+    ctx.fillStyle = '#dbeafe'; ctx.font = '15px Segoe UI, sans-serif';
+    ctx.fillText(sub, W / 2, this.H * 0.38 + 74);
+  },
+  drawPensOverlay(m) {
+    const ctx = this.ctx, W = this.W;
+    const pn = m.pens; if (!pn) return;
+    ctx.fillStyle = 'rgba(8,15,30,0.75)'; roundRect(ctx, W / 2 - 260, 84, 520, 92, 10); ctx.fill();
+    ctx.fillStyle = '#f5b301'; ctx.font = '900 22px Segoe UI, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('ADU PENALTI', W / 2, 112);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 16px Segoe UI, sans-serif';
+    ctx.fillText(m.home.club.short + ' ' + pn.score[0] + '  -  ' + pn.score[1] + ' ' + m.away.club.short + '   ·   Ronde ' + Math.min(pn.round, 5), W / 2, 138);
+    ctx.fillStyle = '#9fb0d0'; ctx.font = '13px Segoe UI, sans-serif';
+    const kickTeam = pn.turn;
+    if (kickTeam === m.userTeam && !m.attract) ctx.fillText('Giliranmu menendang: W/S arah · tahan Z untuk power', W / 2, 162);
+    else if (kickTeam !== m.userTeam) ctx.fillText('Kipermu: pilih sisi dengan A/D — kiri, tengah, atau kanan — lalu tunggu tendangan', W / 2, 162);
+    else ctx.fillText('Penendang AI bersiap…', W / 2, 162);
+    // jejak tendangan
+    ctx.font = 'bold 15px Segoe UI, sans-serif';
+    pn.kicks.forEach((k, i) => {
+      const x = W / 2 - 200 + i * 34;
+      ctx.fillStyle = k.team === 0 ? m.home.club.color : m.away.club.color;
+      ctx.beginPath(); ctx.arc(x, 196, 11, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.fillText(k.scored ? '✓' : '✗', x, 201);
+    });
+    if (pn.phase === 'aim' && pn.turn === m.userTeam) {
+      // penanda target di gawang
+      const g = this.worldToScreen(m, goalX(m, pn.turn), pn.target.y);
+      ctx.strokeStyle = '#f5b301'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(g.x, g.y, 12, 0, 6.283); ctx.stroke();
+    }
+  },
+};
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+/* ---------------- Game: state machine + UI ---------------- */
+const Game = {
+  screen: 'menu', match: null, mode: null, diffIdx: 1, sound: true, rain: false,
+  freeze: false, time: 0, teamPickCtx: null, endShown: false,
+  career: null, cup: null, train: null,
+  settings: { diff: 1, sound: true, rain: false },
+  loadSettings() {
+    try {
+      const s = JSON.parse(localStorage.getItem('garuda-cup-v6') || '{}');
+      if (s.diff != null) this.settings.diff = s.diff;
+      if (s.sound != null) this.settings.sound = s.sound;
+      if (s.rain != null) this.settings.rain = s.rain;
+    } catch (e) { /* abaikan */ }
+    this.diffIdx = this.settings.diff; this.sound = this.settings.sound; this.rain = this.settings.rain;
+    AudioSys.enabled = this.sound;
+  },
+  saveSettings() {
+    try { localStorage.setItem('garuda-cup-v6', JSON.stringify(this.settings)); } catch (e) { /* abaikan */ }
+  },
+  show(id) {
+    this.screen = id;
+    for (const s of ['scrMenu', 'scrTeams', 'scrHow', 'scrLeague', 'scrCup', 'scrPause', 'scrTactics', 'scrEnd']) {
+      document.getElementById(s).classList.toggle('hidden', s !== 'scr' + id[0].toUpperCase() + id.slice(1));
+    }
+    if (id === 'menu') document.getElementById('scrMenu').classList.remove('hidden');
+  },
+  toast(msg, ms) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.remove('hidden');
+    clearTimeout(this._toastT);
+    this._toastT = setTimeout(() => t.classList.add('hidden'), ms || 2600);
+  },
+  startMatch(opts) {
+    if (AudioSys.ctx) AudioSys.resume(); // init hanya dari gestur user (hindari warning autoplay)
+    this.match = createMatch(opts);
+    this.mode = opts.mode;
+    this.endShown = false;
+    showScreen('match');
+    document.getElementById('touch').classList.toggle('on', Input.touchMode);
+  },
+  quitToMenu() {
+    this.match = null; this.mode = null;
+    showScreen('menu');
+    document.getElementById('touch').classList.remove('on');
+  },
+};
+function showScreen(name) {
+  const map = { menu: 'scrMenu', teams: 'scrTeams', how: 'scrHow', league: 'scrLeague', cup: 'scrCup', pause: 'scrPause', tactics: 'scrTactics', end: 'scrEnd', match: null };
+  for (const k in map) { const el = map[k] && document.getElementById(map[k]); if (el) el.classList.add('hidden'); }
+  if (map[name]) document.getElementById(map[name]).classList.remove('hidden');
+  Game.screen = name;
+}
+function renderTeamGrid() {
+  const grid = document.getElementById('teamGrid');
+  const onPick = Game.teamPickCtx && Game.teamPickCtx.onPick;
+  grid.innerHTML = '';
+  for (const c of CLUBS) {
+    const b = document.createElement('button');
+    b.className = 'team';
+    b.innerHTML = '<span class="dot" style="background:' + c.color + '"></span><span class="nm">' + esc(c.name) + '</span><div class="meta">' + esc(c.city) + ' · Gaya: ' + esc(c.style) + ' · Rating ' + Math.round((c.att + c.mid + c.def) / 3) + '</div>';
+    b.onclick = () => { AudioSys.click(); if (onPick) onPick(c); };
+    grid.appendChild(b);
+  }
+}
+function openTeamPick(ctxLabel, onPick) {
+  Game.teamPickCtx = { label: ctxLabel, onPick };
+  document.getElementById('teamsSub').textContent = ctxLabel;
+  renderTeamGrid();
+  showScreen('teams');
+}
+
+/* ---------------- Boot + loop ---------------- */
+let lastT = 0, acc = 0;
+function frame(t) {
+  requestAnimationFrame(frame);
+  const now = t / 1000;
+  let dt = Math.min(0.1, now - (lastT || now)); lastT = now;
+  Game.time += dt;
+  if (Game.freeze) { Renderer.draw(Game.match, Game.time); Input.endFrame(); return; }
+  if (Game.match && Game.screen === 'match') {
+    acc += dt;
+    const step = CONFIG.STEP;
+    let n = 0;
+    while (acc >= step && n < 240) { stepMatch(Game.match, step); acc -= step; n++; }
+    if (n >= 240) acc = 0;
+    // tombol global saat laga
+    if (Input.wasPressed('p')) { Game.match.paused = !Game.match.paused; if (Game.match.paused) { renderPause(); showScreen('pause'); } else showScreen('match'); }
+    if (Input.wasPressed('t') && !Game.match.paused) { Game.match.paused = true; renderTactics(); showScreen('tactics'); }
+    if (Input.wasPressed('m')) toggleSound();
+    if (Input.wasPressed('1')) Game.match.speed = 1;
+    if (Input.wasPressed('2')) Game.match.speed = 2;
+    if (Input.wasPressed('3')) Game.match.speed = 4;
+    if (Game.match.ended && !Game.endShown) { Game.endShown = true; setTimeout(() => showEndScreen(), 900); }
+    Renderer.draw(Game.match, Game.time);
+  } else if (Game.match && Game.screen !== 'match') {
+    Renderer.draw(Game.match, Game.time); // latar belakang tetap ter-render di balik overlay
+  } else {
+    Renderer.draw(null, Game.time);
+  }
+  Input.endFrame();
+}
+function toggleSound() {
+  Game.sound = !Game.sound; Game.settings.sound = Game.sound;
+  AudioSys.enabled = Game.sound; AudioSys.setCrowd(Game.sound ? 0.14 : 0);
+  document.getElementById('btnSound').textContent = 'Suara: ' + (Game.sound ? 'Nyala' : 'Mati');
+  Game.saveSettings();
+}
+function wireMenu() {
+  const $ = id => document.getElementById(id);
+  $('btnKickoff').onclick = () => openTeamPick('Kick-Off — pilih klubmu, lawan dipilih acak', home => {
+    const away = pick(CLUBS.filter(c => c.id !== home.id));
+    Game.startMatch({ mode: 'kickoff', homeClub: home, awayClub: away, userTeam: 0, diff: Game.diffIdx, seed: (Date.now() % 100000) });
+  });
+  $('btnCareer').onclick = () => openTeamPick('Karier Manajer — pilih klub yang akan kamu latih semusim', home => startCareer(home));
+  $('btnCup').onclick = () => openTeamPick('Piala Garuda — pilih klubmu untuk turnamen gugur 8 tim', home => startCup(home));
+  $('btnPens').onclick = () => startPensMode();
+  $('btnTrain').onclick = () => startTraining();
+  $('btnHow').onclick = () => showScreen('how');
+  $('btnHowBack').onclick = () => showScreen('menu');
+  $('btnTeamsBack').onclick = () => showScreen('menu');
+  $('btnDiff').onclick = () => {
+    Game.diffIdx = (Game.diffIdx + 1) % 3; Game.settings.diff = Game.diffIdx;
+    $('btnDiff').textContent = 'Kesulitan: ' + CONFIG.DIFFS[Game.diffIdx].name;
+    Game.saveSettings(); AudioSys.click();
+  };
+  $('btnSound').onclick = () => toggleSound();
+  $('btnRain').onclick = () => {
+    Game.rain = !Game.rain; Game.settings.rain = Game.rain;
+    $('btnRain').textContent = 'Hujan: ' + (Game.rain ? 'Nyala' : 'Mati');
+    Game.saveSettings(); AudioSys.click();
+  };
+  $('btnDiff').textContent = 'Kesulitan: ' + CONFIG.DIFFS[Game.diffIdx].name;
+  $('btnSound').textContent = 'Suara: ' + (Game.sound ? 'Nyala' : 'Mati');
+  $('btnRain').textContent = 'Hujan: ' + (Game.rain ? 'Nyala' : 'Mati');
+  $('btnResume').onclick = () => { if (Game.match) { Game.match.paused = false; showScreen('match'); } };
+  $('btnTactics').onclick = () => { renderTactics(); showScreen('tactics'); };
+  $('btnFF').onclick = () => { if (Game.match) { Game.match.speed = Game.match.speed >= 4 ? 1 : 4; Game.toast('Kecepatan laga x' + Game.match.speed); } };
+  $('btnQuitMatch').onclick = () => { if (Game.match) { Game.match.paused = false; } Game.quitToMenu(); };
+  $('btnTacticsDone').onclick = () => { applyTactics(); if (Game.match) { Game.match.paused = false; showScreen('match'); } };
+  $('btnRematch').onclick = () => {
+    if (!Game.match) return;
+    const m = Game.match;
+    Game.startMatch({ mode: m.mode, homeClub: m.home.club, awayClub: m.away.club, userTeam: m.userTeam, diff: Game.diffIdx, seed: (Date.now() % 100000) });
+  };
+  $('btnEndMenu').onclick = () => Game.quitToMenu();
+  $('btnLeagueQuit').onclick = () => Game.quitToMenu();
+  $('btnCupQuit').onclick = () => Game.quitToMenu();
+  document.addEventListener('pointerdown', () => { AudioSys.init(); AudioSys.resume(); }, { once: true });
+  document.addEventListener('keydown', () => { AudioSys.init(); AudioSys.resume(); }, { once: true });
+}
+function renderPause() {
+  const m = Game.match; if (!m) return;
+  const el = document.getElementById('pauseBody');
+  el.innerHTML = '<h2>' + esc(m.home.club.name) + ' ' + m.score[0] + ' - ' + m.score[1] + ' ' + esc(m.away.club.name) + '</h2>' +
+    '<p>Menit ' + fmtClock(m.clock) + ' · ' + (m.half === 1 ? 'Babak 1' : m.half === 2 ? 'Babak 2' : 'Babak tambahan') +
+    ' · Tembakan ' + m.stats[0].shots + '-' + m.stats[1].shots + ' · Operan sukses ' + m.stats[0].passOk + '-' + m.stats[1].passOk +
+    ' · Pelanggaran ' + m.stats[0].fouls + '-' + m.stats[1].fouls + ' · Pergantian dipakai ' + m.subsUsed[0] + '/3</p>' +
+    '<p style="margin-top:8px">Formasi: ' + esc(m.home.formation) + ' · Mentalitas: ' + esc(m.home.mentality) + ' · Gaya: ' + esc(m.home.club.style) + '</p>';
+}
+function renderTactics() {
+  const m = Game.match; if (!m) return;
+  const el = document.getElementById('tacticsBody');
+  const bench = m.home.bench;
+  let html = '<h2>Formasi &amp; Mentalitas</h2><div class="btnrow" style="justify-content:flex-start;margin:8px 0">';
+  for (const f of Object.keys(FORMATIONS)) html += '<button class="btn small" data-form="' + f + '">' + f + (m.home.formation === f ? ' ✓' : '') + '</button>';
+  html += '</div><div class="btnrow" style="justify-content:flex-start;margin:8px 0">';
+  for (const mt of ['bertahan', 'seimbang', 'menyerang']) html += '<button class="btn small" data-ment="' + mt + '">' + mt + (m.home.mentality === mt ? ' ✓' : '') + '</button>';
+  html += '</div><h2 style="margin-top:10px">Pergantian (' + m.subsUsed[0] + '/3 dipakai)</h2>';
+  if (!bench.length) html += '<p> bangku cadangan kosong.</p>';
+  else {
+    html += '<table class="tbl"><tr><th>Masuk</th><th>Pos</th><th>Rating</th><th>Ganti</th></tr>';
+    bench.forEach((p, i) => {
+      html += '<tr><td>' + esc(p.name) + '</td><td>' + p.role + '</td><td>' + Math.round((p.pac + p.sho + p.pas + p.def) / 4) + '</td><td><select data-subin="' + i + '">' +
+        teamPlayers(m, 0).filter(q => q.role === p.role || true).map(q => '<option value="' + q.idx + '">' + q.num + ' ' + esc(q.name) + ' (' + q.role + ')</option>').join('') +
+        '</select> <button class="btn small" data-dosub="' + i + '">Ganti</button></td></tr>';
+    });
+    html += '</table>';
+  }
+  el.innerHTML = html;
+  el.querySelectorAll('[data-form]').forEach(b => b.onclick = () => { m.home.formation = b.dataset.form; renderTactics(); AudioSys.click(); });
+  el.querySelectorAll('[data-ment]').forEach(b => b.onclick = () => { m.home.mentality = b.dataset.ment; renderTactics(); AudioSys.click(); });
+  el.querySelectorAll('[data-dosub]').forEach(b => b.onclick = () => {
+    const i = +b.dataset.dosub;
+    const sel = el.querySelector('[data-subin="' + i + '"]');
+    if (doSub(m, 0, +sel.value, i)) { Game.toast('Pergantian berhasil'); renderTactics(); }
+    else Game.toast('Pergantian gagal — batas 3 sudah dipakai');
+  });
+}
+function applyTactics() { /* formasi/mentalitas sudah diterapkan langsung di renderTactics */ }
+function showEndScreen() {
+  const m = Game.match; if (!m) return;
+  const title = m.winner == null ? 'HASIL SERI' : (m.winner === m.userTeam ? 'KEMENANGAN!' : 'KEKALAHAN');
+  document.getElementById('endTitle').textContent = (m.mode === 'pens' ? 'ADU PENALTI USAI — ' : '') + title;
+  const s0 = m.stats[0], s1 = m.stats[1];
+  const scorers = m.events.filter(e => e.kind === 'goal').map(e => fmtClock(e.min) + ' — ' + esc(e.text)).join('<br>') || 'Tidak ada gol.';
+  document.getElementById('endBody').innerHTML =
+    '<h2>' + esc(m.home.club.name) + ' ' + m.score[0] + ' - ' + m.score[1] + ' ' + esc(m.away.club.name) + '</h2>' +
+    (m.pens && m.pens.done ? '<p style="margin-top:6px">Adu penalti: <b>' + m.pens.score[0] + ' - ' + m.pens.score[1] + '</b></p>' : '') +
+    '<p style="margin-top:6px">' + scorers + '</p>' +
+    '<table class="tbl" style="margin-top:10px"><tr><th></th><th>' + esc(m.home.club.short) + '</th><th>' + esc(m.away.club.short) + '</th></tr>' +
+    '<tr><td>Tembakan</td><td>' + s0.shots + '</td><td>' + s1.shots + '</td></tr>' +
+    '<tr><td>Tepat sasaran</td><td>' + s0.onTarget + '</td><td>' + s1.onTarget + '</td></tr>' +
+    '<tr><td>Operan sukses</td><td>' + s0.passOk + '/' + s0.passes + '</td><td>' + s1.passOk + '/' + s1.passes + '</td></tr>' +
+    '<tr><td>Tekel</td><td>' + s0.tackles + '</td><td>' + s1.tackles + '</td></tr>' +
+    '<tr><td>Pelanggaran</td><td>' + s0.fouls + '</td><td>' + s1.fouls + '</td></tr>' +
+    '<tr><td>Pojok</td><td>' + s0.corners + '</td><td>' + s1.corners + '</td></tr>' +
+    '<tr><td>Offside</td><td>' + s0.offsides + '</td><td>' + s1.offsides + '</td></tr></table>' +
+    (m.mode === 'train' && m.train ? '<p style="margin-top:10px">🎯 Latihan Tembak: skor <b>' + m.train.score + '/20</b> — ' + m.train.hits.join(', ') + ' (target = 2 poin, gol = 1 poin)</p>' : '') +
+    (m.motm ? '<p style="margin-top:10px">⭐ Pemain Terbaik: <b>' + esc(m.motm.name) + '</b> (' + esc((m.motm.team === 0 ? m.home : m.away).club.name) + ')</p>' : '') +
+    (m.mode === 'league' || m.mode === 'cup' ? '<p style="margin-top:8px"><button class="btn small" id="btnEndContinue">Lanjut ke ' + (m.mode === 'league' ? 'Liga' : 'Piala') + '</button></p>' : '');
+  const bc = document.getElementById('btnEndContinue');
+  if (bc) bc.onclick = () => { afterMatchContinue(); };
+  showScreen('end');
+}
+function afterMatchContinue() {
+  if (Game.mode === 'league' && Game.career) { finishLeagueMatchday(); renderLeagueHub(); showScreen('league'); }
+  else if (Game.mode === 'cup' && Game.cup) { finishCupRound(); renderCupHub(); showScreen('cup'); }
+  else Game.quitToMenu();
+}
+
+/* ---------------- Karier Manajer (Liga) ---------------- */
+function roundRobin(clubs) {
+  // circle method, 7 matchday untuk 8 tim
+  const teams = clubs.slice();
+  const rounds = [];
+  for (let r = 0; r < 7; r++) {
+    const md = [];
+    for (let i = 0; i < 4; i++) md.push([teams[i], teams[7 - i]]);
+    rounds.push(md);
+    teams.splice(1, 0, teams.pop());
+  }
+  return rounds;
+}
+function startCareer(homeClub) {
+  const rnd = mulberry32((Date.now() % 100000) + 7);
+  const squads = {};
+  for (const c of CLUBS) squads[c.id] = makeSquad(c, rnd);
+  Game.career = {
+    userClub: homeClub, squads, fixtures: roundRobin(CLUBS), matchday: 0,
+    table: {}, scorers: {}, budget: homeClub.price, market: [], champion: null,
+  };
+  for (const c of CLUBS) Game.career.table[c.id] = { p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
+  rollMarket();
+  renderLeagueHub();
+  showScreen('league');
+  Game.toast('Selamat datang, Manajer ' + homeClub.name + '! Budget transfer: ' + Game.career.budget);
+}
+function rollMarket() {
+  const car = Game.career; if (!car) return;
+  car.market = [];
+  const pool = [];
+  for (const c of CLUBS) {
+    if (c.id === car.userClub.id) continue;
+    for (const p of car.squads[c.id].slice(11)) pool.push({ p, club: c });
+  }
+  for (let i = 0; i < 3 && pool.length; i++) {
+    const it = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+    it.price = Math.max(3, Math.round(((it.p.pac + it.p.sho + it.p.pas + it.p.def) / 4 - 55) / 4));
+    car.market.push(it);
+  }
+}
+function renderLeagueHub() {
+  const car = Game.career; if (!car) return;
+  document.getElementById('leagueTitle').textContent = 'Liga Garuda — ' + car.userClub.name + ' · Pekan ' + (car.matchday + 1) + '/7 · Budget ' + car.budget;
+  const body = document.getElementById('leagueBody');
+  const tab = body.dataset.tab || 'table';
+  let html = '';
+  if (tab === 'table') {
+    const rows = CLUBS.slice().sort((a, b) => {
+      const ta = car.table[a.id], tb = car.table[b.id];
+      return tb.pts - ta.pts || (tb.gf - tb.ga) - (ta.gf - ta.ga) || tb.gf - ta.gf;
+    });
+    html = '<h2>Klasemen</h2><table class="tbl"><tr><th>#</th><th>Klub</th><th>M</th><th>Mng</th><th>S</th><th>K</th><th>GM</th><th>GK</th><th>Poin</th></tr>';
+    rows.forEach((c, i) => {
+      const t = car.table[c.id];
+      html += '<tr class="' + (c.id === car.userClub.id ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + esc(c.name) + '</td><td>' + t.p + '</td><td>' + t.w + '</td><td>' + t.d + '</td><td>' + t.l + '</td><td>' + t.gf + '</td><td>' + t.ga + '</td><td><b>' + t.pts + '</b></td></tr>';
+    });
+    html += '</table>';
+    const top = Object.entries(car.scorers).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    html += '<h2 style="margin-top:12px">Top Skor</h2><p>' + (top.length ? top.map(([n, g]) => esc(n) + ' — ' + g + ' gol').join('<br>') : 'Belum ada gol.') + '</p>';
+  } else if (tab === 'fixtures') {
+    html = '<h2>Jadwal Pekan ' + (car.matchday + 1) + '</h2>';
+    car.fixtures[car.matchday].forEach(f => {
+      html += '<p>' + esc(f[0].name) + ' vs ' + esc(f[1].name) + (f[0].id === car.userClub.id || f[1].id === car.userClub.id ? ' <b>← lagamu</b>' : '') + '</p>';
+    });
+  } else if (tab === 'market') {
+    html = '<h2>Bursa Transfer — Budget: ' + car.budget + '</h2><p>Klik Beli untuk merekrut ke bangku cadangan. Jual pemain cadanganmu dari tab Skuad.</p><table class="tbl"><tr><th>Pemain</th><th>Pos</th><th>Klub</th><th>Rating</th><th>Harga</th><th></th></tr>';
+    car.market.forEach((it, i) => {
+      const r = Math.round((it.p.pac + it.p.sho + it.p.pas + it.p.def) / 4);
+      html += '<tr><td>' + esc(it.p.name) + '</td><td>' + it.p.role + '</td><td>' + esc(it.club.name) + '</td><td>' + r + '</td><td>' + it.price + '</td><td><button class="btn small" data-buy="' + i + '"' + (car.budget < it.price ? ' disabled' : '') + '>Beli</button></td></tr>';
+    });
+    html += '</table>';
+  } else {
+    const sq = car.squads[car.userClub.id];
+    html = '<h2>Skuad ' + esc(car.userClub.name) + '</h2><table class="tbl"><tr><th>#</th><th>Pemain</th><th>Pos</th><th>Rating</th><th>Stamina</th><th></th></tr>';
+    sq.forEach((p, i) => {
+      const r = Math.round((p.pac + p.sho + p.pas + p.def) / 4);
+      html += '<tr><td>' + p.num + '</td><td>' + esc(p.name) + '</td><td>' + p.role + '</td><td>' + r + '</td><td>' + Math.round(p.sta) + '</td><td>' + (i >= 11 ? '<button class="btn small" data-sell="' + i + '">Jual (+' + p.value + ')</button>' : 'inti') + '</td></tr>';
+    });
+    html += '</table>';
+  }
+  body.innerHTML = html;
+  body.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
+    const it = car.market[+b.dataset.buy];
+    if (car.budget < it.price) return;
+    car.budget -= it.price;
+    car.squads[car.userClub.id].push(it.p);
+    car.market.splice(+b.dataset.buy, 1);
+    Game.toast('Berhasil merekrut ' + it.p.name + '!'); AudioSys.click(); renderLeagueHub();
+  });
+  body.querySelectorAll('[data-sell]').forEach(b => b.onclick = () => {
+    const i = +b.dataset.sell;
+    const p = car.squads[car.userClub.id][i];
+    car.budget += p.value;
+    car.squads[car.userClub.id].splice(i, 1);
+    Game.toast(p.name + ' terjual (+' + p.value + ')'); AudioSys.click(); renderLeagueHub();
+  });
+  document.querySelectorAll('#leagueTabs .btn').forEach(b => b.onclick = () => { body.dataset.tab = b.dataset.tab; renderLeagueHub(); AudioSys.click(); });
+  const md = car.fixtures[car.matchday];
+  const hasUserGame = md && md.some(f => f[0].id === car.userClub.id || f[1].id === car.userClub.id);
+  document.getElementById('btnPlayNext').style.display = hasUserGame ? '' : 'none';
+  document.getElementById('btnSimNext').style.display = hasUserGame ? '' : 'none';
+  document.getElementById('btnPlayNext').onclick = () => playLeagueMatchday(false);
+  document.getElementById('btnSimNext').onclick = () => playLeagueMatchday(true);
+}
+function applyResult(car, homeId, awayId, hs, as, scorers) {
+  const th = car.table[homeId], ta = car.table[awayId];
+  th.p++; ta.p++; th.gf += hs; th.ga += as; ta.gf += as; ta.ga += hs;
+  if (hs > as) { th.w++; ta.l++; th.pts += 3; } else if (hs < as) { ta.w++; th.l++; ta.pts += 3; } else { th.d++; ta.d++; th.pts++; ta.pts++; }
+  for (const s of (scorers || [])) car.scorers[s] = (car.scorers[s] || 0) + 1;
+}
+function playLeagueMatchday(simOnly) {
+  const car = Game.career; if (!car) return;
+  const md = car.fixtures[car.matchday];
+  const userFix = md.find(f => f[0].id === car.userClub.id || f[1].id === car.userClub.id);
+  if (!userFix) return;
+  const userHome = userFix[0].id === car.userClub.id;
+  if (simOnly) {
+    const r = simulateMatch(userFix[0], userFix[1], (Date.now() % 100000) + car.matchday, Game.diffIdx, car.squads);
+    applyResult(car, userFix[0].id, userFix[1].id, r.score[0], r.score[1], r.scorers);
+    finishLeagueMatchday(true);
+    renderLeagueHub();
+    Game.toast('Pekan ' + (car.matchday) + ' selesai — ' + userFix[0].short + ' ' + r.score[0] + '-' + r.score[1] + ' ' + userFix[1].short);
+  } else {
+    Game.startMatch({
+      mode: 'league',
+      homeClub: userFix[0], awayClub: userFix[1],
+      homeSquad: car.squads[userFix[0].id], awaySquad: car.squads[userFix[1].id],
+      userTeam: userHome ? 0 : 1, diff: Game.diffIdx, seed: (Date.now() % 100000) + car.matchday,
+    });
+  }
+}
+function finishLeagueMatchday(alreadySimmed) {
+  const car = Game.career; if (!car) return;
+  const md = car.fixtures[car.matchday];
+  if (!alreadySimmed) {
+    // laga user baru selesai — catat hasilnya dari Game.match
+    const m = Game.match;
+    if (m) {
+      const homeId = m.home.club.id, awayId = m.away.club.id;
+      const scorers = m.events.filter(e => e.kind === 'goal').map(e => {
+        const mm = e.text.match(/([A-Z][a-z]+ [A-Z][a-z]+)/); return mm ? mm[1] : null;
+      }).filter(Boolean);
+      applyResult(car, homeId, awayId, m.score[0], m.score[1], scorers);
+    }
+  }
+  // simulasikan laga lain di pekan yang sama
+  for (const f of md) {
+    if (f[0].id === car.userClub.id || f[1].id === car.userClub.id) continue;
+    const r = simulateMatch(f[0], f[1], (Date.now() % 100000) + car.matchday * 7 + f[0].id.charCodeAt(0), Game.diffIdx, car.squads);
+    applyResult(car, f[0].id, f[1].id, r.score[0], r.score[1], r.scorers);
+  }
+  car.matchday++;
+  rollMarket();
+  if (car.matchday >= 7) {
+    const champ = CLUBS.slice().sort((a, b) => car.table[b.id].pts - car.table[a.id].pts)[0];
+    car.champion = champ;
+    Game.toast('Musim usai! Juara Liga Garuda: ' + champ.name + (champ.id === car.userClub.id ? ' — SELAMAT, MANAJER!' : ''));
+  }
+}
+
+/* ---------------- Piala Garuda ---------------- */
+function startCup(homeClub) {
+  const rnd = mulberry32((Date.now() % 100000) + 21);
+  const shuffled = CLUBS.slice().sort(() => rnd() - 0.5);
+  const qf = [];
+  for (let i = 0; i < 4; i++) qf.push({ home: shuffled[i * 2], away: shuffled[i * 2 + 1], hs: null, as: null, winner: null });
+  Game.cup = { userClub: homeClub, stage: 0, stages: ['Perempat Final', 'Semi Final', 'Final'], ties: qf, champion: null, squads: {} };
+  for (const c of CLUBS) Game.cup.squads[c.id] = makeSquad(c, rnd);
+  renderCupHub();
+  showScreen('cup');
+}
+function renderCupHub() {
+  const cup = Game.cup; if (!cup) return;
+  const body = document.getElementById('cupBody');
+  let html = '<h2>' + cup.stages[cup.stage] + '</h2>';
+  cup.ties.forEach(t => {
+    const sc = t.hs == null ? 'vs' : t.hs + ' - ' + t.as;
+    html += '<p>' + esc(t.home.name) + ' ' + sc + ' ' + esc(t.away.name) + (t.winner ? ' → <b>' + esc(t.winner.name) + '</b>' : '') + (t.home.id === cup.userClub.id || t.away.id === cup.userClub.id ? ' <b>← lagamu</b>' : '') + '</p>';
+  });
+  if (cup.champion) html += '<h2 style="margin-top:10px">🏆 Juara Piala Garuda: ' + esc(cup.champion.name) + '</h2>';
+  body.innerHTML = html;
+  const userTie = cup.ties.find(t => (t.home.id === cup.userClub.id || t.away.id === cup.userClub.id) && t.hs == null);
+  document.getElementById('btnCupPlay').style.display = userTie ? '' : 'none';
+  document.getElementById('btnCupSim').style.display = userTie ? '' : 'none';
+  document.getElementById('btnCupPlay').onclick = () => {
+    const userHome = userTie.home.id === cup.userClub.id;
+    Game.startMatch({
+      mode: 'cup', homeClub: userTie.home, awayClub: userTie.away,
+      homeSquad: cup.squads[userTie.home.id], awaySquad: cup.squads[userTie.away.id],
+      userTeam: userHome ? 0 : 1, diff: Game.diffIdx, seed: (Date.now() % 100000) + cup.stage,
+    });
+  };
+  document.getElementById('btnCupSim').onclick = () => {
+    const r = simulateMatch(userTie.home, userTie.away, (Date.now() % 100000) + cup.stage, Game.diffIdx, cup.squads, true);
+    userTie.hs = r.score[0]; userTie.as = r.score[1];
+    userTie.winner = r.score[0] === r.score[1] ? (r.pensWinner === 0 ? userTie.home : userTie.away) : (r.score[0] > r.score[1] ? userTie.home : userTie.away);
+    finishCupRound(true);
+    renderCupHub();
+  };
+}
+function finishCupRound(alreadySimmed) {
+  const cup = Game.cup; if (!cup) return;
+  const userTie = cup.ties.find(t => t.hs == null && (t.home.id === cup.userClub.id || t.away.id === cup.userClub.id));
+  if (userTie && !alreadySimmed && Game.match) {
+    const m = Game.match;
+    userTie.hs = m.score[0]; userTie.as = m.score[1];
+    userTie.winner = m.winner == null ? (m.pens && m.pens.winner != null ? (m.pens.winner === 0 ? m.home.club : m.away.club) : null) : (m.winner === 0 ? m.home.club : m.away.club);
+    if (!userTie.winner) userTie.winner = m.score[0] > m.score[1] ? m.home.club : m.away.club;
+  }
+  for (const t of cup.ties) {
+    if (t.hs != null) continue;
+    const r = simulateMatch(t.home, t.away, (Date.now() % 100000) + cup.stage * 13 + t.home.id.charCodeAt(0), Game.diffIdx, cup.squads, true);
+    t.hs = r.score[0]; t.as = r.score[1];
+    t.winner = r.score[0] === r.score[1] ? (r.pensWinner === 0 ? t.home : t.away) : (r.score[0] > r.score[1] ? t.home : t.away);
+  }
+  const winners = cup.ties.map(t => t.winner);
+  if (cup.stage === 2) { cup.champion = winners[0]; return; }
+  const next = [];
+  for (let i = 0; i < winners.length; i += 2) next.push({ home: winners[i], away: winners[i + 1], hs: null, as: null, winner: null });
+  cup.ties = next; cup.stage++;
+}
+
+/* ---------------- Adu Penalti & Latihan ---------------- */
+function startPensMode() {
+  const home = CLUBS[0], away = pick(CLUBS.filter(c => c.id !== home.id));
+  Game.startMatch({ mode: 'pens', homeClub: home, awayClub: away, userTeam: 0, diff: Game.diffIdx, seed: (Date.now() % 100000), attract: false });
+  const m = Game.match;
+  m.clock = 0; m.phase = 'pens';
+  startShootout(m, true);
+  Game.toast('Adu penalti: 5 tendangan tiap tim. Arahkan dengan W/S, tahan Z, lepas!');
+}
+function startTraining() {
+  const home = CLUBS[0], away = CLUBS[3];
+  Game.startMatch({ mode: 'train', homeClub: home, awayClub: away, userTeam: 0, diff: Game.diffIdx, seed: (Date.now() % 100000), attract: true });
+  const m = Game.match;
+  m.train = { shotsLeft: 10, score: 0, target: { x: 52.5, y: 0 }, phase: 'aim', hits: [] };
+  setupTrainShot(m);
+  Game.toast('Latihan tembak: 10 bola — kenai target kuning di gawang!');
+}
+function setupTrainShot(m) {
+  const tr = m.train;
+  tr.target = { x: 52.5, y: (m.rnd() - 0.5) * 6 };
+  tr.phase = 'aim';
+  const shooter = teamPlayers(m, 0).filter(p => p.role === 'FW')[0];
+  shooter.x = 52.5 - 16; shooter.y = 0;
+  m.ball.owner = null; m.ball.x = shooter.x; m.ball.y = shooter.y; m.ball.z = 0; m.ball.vx = 0; m.ball.vy = 0; m.ball.vz = 0;
+  m.setPiece = { type: 'train', team: 0, taker: shooter, target: tr.target, power: 0, auto: 99 };
+  m.phase = 'train';
+}
+
+/* ---------------- Latihan tembak ---------------- */
+function updateTrain(m, dt) {
+  const tr = m.train; if (!tr) return;
+  updateBall(m, dt);
+  if (tr.phase === 'aim') {
+    const ax = Input.axis();
+    tr.target.y = clamp(tr.target.y + ax.y * 10 * dt, -3.4, 3.4);
+    const sp = m.setPiece; if (sp) sp.target = tr.target;
+    if (Input.keys['z']) { if (sp) sp.power = clamp(sp.power + dt * 1.3, 0, 1); }
+    else if (sp && sp.power > 0.05) {
+      shootBall(m, sp.taker, 52.5, tr.target.y, 0.4 + sp.power * 0.6);
+      tr.phase = 'fly'; tr.phaseT = 0;
+      m.setPiece = null;
+    }
+  } else if (tr.phase === 'fly') {
+    tr.phaseT += dt;
+    const b = m.ball;
+    const done = tr.phaseT > 1.4 || Math.abs(b.x) > PITCH.x1 + 1 || (Math.hypot(b.vx, b.vy) < 1 && b.z === 0 && tr.phaseT > 0.5);
+    if (done) {
+      const hit = Math.abs(b.y - tr.target.y) < 1.6 && Math.abs(b.x) >= PITCH.x1 - 1;
+      const scored = b.x > PITCH.x1 - 1 && Math.abs(b.y) < CONFIG.GOAL_W / 2 && b.z < 2.6;
+      if (hit) { tr.score += 2; tr.hits.push('target'); AudioSys.goalHorn(); burst(m, b.x, b.y, 30, ['#f5b301', '#ffffff'], 4, 2); }
+      else if (scored) { tr.score += 1; tr.hits.push('gol'); AudioSys.goalHorn(); }
+      else { tr.hits.push('meleset'); AudioSys.saveSnd(); }
+      tr.shotsLeft--;
+      if (tr.shotsLeft <= 0) {
+        m.trainScore = tr.score;
+        m.phase = 'fulltime'; m.phaseT = 0; m.ended = true;
+        m.winner = tr.score >= 12 ? 0 : 1;
+        computeMotm(m);
+      } else {
+        setupTrainShot(m);
+      }
+    }
+  }
+}
+
+/* ---------------- Sim headless (balance-check) ---------------- */
+function simulateMatch(homeClub, awayClub, seed, diffIdx, squads, allowPens) {
+  const m = createMatch({
+    mode: 'kickoff', homeClub, awayClub,
+    homeSquad: squads ? squads[homeClub.id] : undefined,
+    awaySquad: squads ? squads[awayClub.id] : undefined,
+    userTeam: 0, diff: diffIdx || 1, seed: seed || 1, attract: true,
+  });
+  let steps = 0;
+  const cap = 60 * 60 * 14; // maks ~14 menit sim
+  while (!m.ended && steps < cap) { stepMatch(m, CONFIG.STEP); steps++; }
+  // bila adu penalti diizinkan dan seri: mainkan shootout cepat
+  let pensWinner = null;
+  if (allowPens && m.ended && m.score[0] === m.score[1] && m.pens && m.pens.winner != null) pensWinner = m.pens.winner;
+  const scorers = m.events.filter(e => e.kind === 'goal').map(e => {
+    const mm = e.text.match(/([A-Z][a-z]+ [A-Z][a-z]+)/); return mm ? mm[1] : null;
+  }).filter(Boolean);
+  return {
+    score: m.score, stats: m.stats, steps, ended: m.ended,
+    scorers, pensWinner, clock: m.clock,
+    corners: m.stats[0].corners + m.stats[1].corners,
+    offsides: m.stats[0].offsides + m.stats[1].offsides,
+    fouls: m.stats[0].fouls + m.stats[1].fouls,
+    yellows: m.players.filter(p => p.yellow > 0).length,
+    reds: m.players.filter(p => p.red).length,
+    saves: m.events.filter(e => /Penyelamatan|Tepisan/.test(e.text)).length,
+    shotMap: m.shotMap,
+  };
+}
+
+/* ---------------- Shot hooks (?shot= / ?sim=) ---------------- */
+function runShotHooks() {
+  const q = new URLSearchParams(location.search);
+  const shot = q.get('shot'), simN = q.get('sim');
+  if (simN) {
+    const n = Math.min(6, parseInt(simN, 10) || 3);
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const hc = CLUBS[i % CLUBS.length], ac = CLUBS[(i + 3) % CLUBS.length];
+      out.push(simulateMatch(hc, ac, 20261208 + i * 977, Game.diffIdx));
+    }
+    const agg = {
+      matches: n,
+      goals: out.map(o => o.score[0] + o.score[1]),
+      avgGoals: out.reduce((a, o) => a + o.score[0] + o.score[1], 0) / n,
+      shots: out.map(o => [o.stats[0].shots, o.stats[1].shots]),
+      passPct: out.map(o => [o.stats[0].passes ? Math.round(o.stats[0].passOk / o.stats[0].passes * 100) : 0, o.stats[1].passes ? Math.round(o.stats[1].passOk / o.stats[1].passes * 100) : 0]),
+      tackles: out.map(o => o.stats[0].tackles + o.stats[1].tackles),
+      fouls: out.map(o => o.fouls), corners: out.map(o => o.corners), offsides: out.map(o => o.offsides),
+      ended: out.map(o => o.ended),
+    };
+    const el = document.getElementById('simout');
+    el.textContent = JSON.stringify(agg);
+    document.title = 'SIM:' + JSON.stringify(agg);
+    console.log('GARUDA_SIM ' + JSON.stringify(agg));
+    return;
+  }
+  if (!shot) return;
+  if (shot === 'league') {
+    startCareer(CLUBS[0]);
+    return;
+  }
+  if (shot === 'cup') { startCup(CLUBS[0]); return; }
+  if (shot === 'pens') { startPensMode(); return; }
+  if (shot === 'train') { startTraining(); return; }
+  if (shot === 'play' || shot === 'goal') {
+    Game.startMatch({ mode: 'kickoff', homeClub: CLUBS[0], awayClub: CLUBS[3], userTeam: 0, diff: Game.diffIdx, seed: 20261208, attract: true });
+    const m = Game.match;
+    // fast-forward: mainkan sampai menit ~23 dan minimal 1 gol
+    let guard = 0;
+    while (guard++ < 60 * 60 * 10) {
+      stepMatch(m, CONFIG.STEP);
+      if (m.clock >= 23 && (m.score[0] + m.score[1]) >= 1 && m.phase === 'play') break;
+      if (m.ended) break;
+    }
+    if (shot === 'goal') {
+      // paksa momen selebrasi: set fase gol
+      if (m.score[0] + m.score[1] === 0) { m.score[0] = 1; m.goalTeam = 0; m.lastScorer = m.players[9]; }
+      m.phase = 'goal'; m.phaseT = 0.4; m.goalBanner = { team: m.goalTeam || 0, t: 3 };
+      m.crowdJump = 1; m.cam.shake = 0.4;
+      burst(m, m.ball.x, m.ball.y, 60, ['#f5b301', '#ffffff', '#c8102e'], 5, 3);
+      Game.freeze = true; // bekukan untuk screenshot
+    }
+    return;
+  }
+}
+
+/* ---------------- Boot ---------------- */
+window.__garuda = { Game, createMatch, simulateMatch, CONFIG, Renderer, Input };
+window.addEventListener('DOMContentLoaded', () => {
+  Game.loadSettings();
+  const canvas = document.getElementById('game');
+  Renderer.init(canvas);
+  Input.init(canvas);
+  wireMenu();
+  showScreen('menu');
+  runShotHooks();
+  requestAnimationFrame(frame);
+});
+</script>
+</body>
+</html>
